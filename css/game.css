@@ -52,10 +52,10 @@
 .control-deck {
   flex: 1;
   width: 100%;
-  padding: 1.5rem 2rem;
+  padding: 1.35rem 2rem 2rem;
   display: flex;
   flex-direction: column;
-  gap: 1.25rem;
+  gap: 1.15rem;
   overflow-y: auto;
   background-image: 
     linear-gradient(rgba(0, 229, 255, 0.04) 1px, transparent 1px),
@@ -80,11 +80,48 @@
   letter-spacing: 0.8px;
 }
 
+.dispatch-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem 1.15rem;
+  background: #0b141d;
+  border: 1px solid var(--steel-border);
+  border-radius: 6px;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+}
+
+.dispatch-label {
+  color: var(--text-muted);
+  margin-right: 0.4rem;
+}
+
+.dispatch-val {
+  color: var(--hydro-cyan);
+  font-weight: bold;
+}
+
+.weather-tag.storm {
+  color: var(--amber-warn);
+}
+
+.contract-active {
+  color: var(--ok-green);
+  text-shadow: 0 0 8px rgba(0, 230, 118, 0.45);
+}
+
+.contract-miss {
+  color: var(--text-muted);
+}
+
 .schematic-panel {
   background: var(--steel-dark);
   border: 1px solid var(--steel-border);
   border-radius: 6px;
-  padding: 0.85rem 1rem;
+  padding: 0.75rem 1rem;
   font-family: var(--font-mono);
 }
 
@@ -94,7 +131,7 @@
   align-items: center;
   font-size: 0.75rem;
   color: var(--text-muted);
-  margin-bottom: 0.65rem;
+  margin-bottom: 0.55rem;
 }
 
 .schematic-tag {
@@ -103,7 +140,7 @@
 
 #dam-canvas {
   width: 100%;
-  height: 210px;
+  height: 200px;
   display: block;
   border: 1px solid #1e2d3b;
   border-radius: 4px;
@@ -162,32 +199,36 @@
   background: var(--danger-red);
 }
 
-.actuator-panel {
+.actuator-panel,
+.upgrade-panel {
   background: var(--steel-panel);
   border: 2px solid var(--steel-border);
   border-radius: 6px;
-  padding: 1.35rem 1.5rem;
+  padding: 1.25rem 1.5rem;
   font-family: var(--font-mono);
 }
 
-.actuator-header {
+.actuator-header,
+.upgrade-header {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   gap: 1rem;
-  margin-bottom: 1.15rem;
+  margin-bottom: 1.1rem;
 }
 
-.actuator-header h2 {
+.actuator-header h2,
+.upgrade-header h2 {
   font-size: 1rem;
   color: var(--amber-warn);
 }
 
-.actuator-header p {
+.actuator-header p,
+.upgrade-header span {
   font-size: 0.78rem;
   color: var(--text-muted);
-  margin-top: 0.25rem;
+  margin-top: 0.2rem;
 }
 
 .valve-controls-right {
@@ -259,4 +300,57 @@
   border-color: var(--danger-red);
   color: var(--danger-red);
   background: rgba(255, 61, 0, 0.12);
+}
+
+.upgrade-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0.85rem;
+}
+
+.upgrade-card {
+  text-align: left;
+  padding: 0.9rem 1rem;
+  background: #0d1720;
+  border: 1px solid var(--steel-border);
+  border-radius: 5px;
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  cursor: pointer;
+  transition: border-color 0.2s, transform 0.15s;
+}
+
+.upgrade-card:hover:not(:disabled) {
+  border-color: var(--ok-green);
+  transform: translateY(-1px);
+}
+
+.upgrade-card:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.upg-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.8rem;
+  color: var(--hydro-cyan);
+  margin-bottom: 0.4rem;
+}
+
+.upg-lvl {
+  color: var(--amber-warn);
+}
+
+.upgrade-card p {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  margin-bottom: 0.55rem;
+}
+
+.upg-cost {
+  font-size: 0.78rem;
+  font-weight: bold;
+  color: var(--ok-green);
 }

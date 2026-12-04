@@ -86,7 +86,7 @@
     </div>
   </div>
 
-  <!-- GAME VIEW (PHASE 4: LIVE SCHEMATIC, TURBINE & RESERVOIR CONSOLE) -->
+  <!-- GAME VIEW (PHASE 5: FULL TYCOON & GRID DISPATCH CONSOLE) -->
   <main id="game-screen" class="screen hidden" aria-label="Dam Control Room">
     <header class="hud-top-bar">
       <div class="hud-badge">
@@ -102,7 +102,7 @@
         <span id="hud-timer" class="value">00:00</span>
       </div>
       <div class="hud-badge">
-        <span class="label">GRID REVENUE:</span>
+        <span class="label">AVAILABLE FUNDS:</span>
         <span id="hud-revenue" class="value revenue-val">$0.00</span>
       </div>
       <div class="hud-badge">
@@ -116,13 +116,29 @@
       <!-- RESERVOIR ALERT BANNER -->
       <div id="reservoir-alert" class="alert-strip hidden" role="status"></div>
 
+      <!-- REGIONAL DISPATCH & WEATHER BAR -->
+      <div class="dispatch-bar">
+        <div class="dispatch-item">
+          <span class="dispatch-label">REGIONAL WEATHER:</span>
+          <span id="val-weather" class="dispatch-val weather-tag">CLEAR SKIES</span>
+        </div>
+        <div class="dispatch-item">
+          <span class="dispatch-label">GRID CONTRACT TARGET:</span>
+          <span class="dispatch-val"><span id="val-target-mw">10.00</span> MW</span>
+        </div>
+        <div class="dispatch-item">
+          <span class="dispatch-label">CONTRACT BONUS (1.5x):</span>
+          <span id="val-contract-status" class="dispatch-val contract-miss">STANDBY</span>
+        </div>
+      </div>
+
       <!-- LIVE DAM CROSS-SECTION VISUALIZER -->
       <div class="schematic-panel">
         <div class="schematic-header">
           <span>LIVE HYDRO-STRUCTURAL TELEMETRY SCHEMATIC</span>
           <span class="schematic-tag">FRANCIS TURBINE UNIT #01</span>
         </div>
-        <canvas id="dam-canvas" width="760" height="210" aria-label="Animated Dam Cross Section"></canvas>
+        <canvas id="dam-canvas" width="760" height="200" aria-label="Animated Dam Cross Section"></canvas>
       </div>
 
       <!-- LIVE TELEMETRY GAUGES -->
@@ -169,7 +185,7 @@
         <div class="actuator-header">
           <div>
             <h2>MAIN PENSTOCK INTAKE VALVE</h2>
-            <p>Adjust gate aperture to regulate water flow into Francis Turbine #01</p>
+            <p>Match Grid Contract Target MW to earn 1.5x revenue multiplier</p>
           </div>
           <div class="valve-controls-right">
             <button type="button" id="spillway-btn" class="spillway-btn" aria-pressed="false">
@@ -186,6 +202,42 @@
           <button type="button" class="preset-btn" data-valve="45">BASELOAD (45%)</button>
           <button type="button" class="preset-btn" data-valve="75">OPTIMAL SYNC (75%)</button>
           <button type="button" class="preset-btn warn" data-valve="100">MAX OVERDRIVE (100%)</button>
+        </div>
+      </div>
+
+      <!-- ENGINEERING UPGRADE BAY -->
+      <div class="upgrade-panel">
+        <div class="upgrade-header">
+          <h2>ENGINEERING UPGRADE BAY</h2>
+          <span>Reinvest shift revenue to reinforce dam hardware (Max Lv.3)</span>
+        </div>
+        <div class="upgrade-grid">
+          <button type="button" class="upgrade-card" data-upgrade="runnerLevel">
+            <div class="upg-top">
+              <strong>HYDRO-RUNNER BLADES</strong>
+              <span id="lvl-runnerLevel" class="upg-lvl">LV 0/3</span>
+            </div>
+            <p>+12% MW Output Efficiency</p>
+            <span id="cost-runnerLevel" class="upg-cost">COST: $120</span>
+          </button>
+
+          <button type="button" class="upgrade-card" data-upgrade="governorLevel">
+            <div class="upg-top">
+              <strong>MAGNETIC GOVERNOR</strong>
+              <span id="lvl-governorLevel" class="upg-lvl">LV 0/3</span>
+            </div>
+            <p>+400 Safe Max RPM Ceiling</p>
+            <span id="cost-governorLevel" class="upg-cost">COST: $100</span>
+          </button>
+
+          <button type="button" class="upgrade-card" data-upgrade="spillwayLevel">
+            <div class="upg-top">
+              <strong>HYDRAULIC SPILLWAY</strong>
+              <span id="lvl-spillwayLevel" class="upg-lvl">LV 0/3</span>
+            </div>
+            <p>+55 m³/s Flood Release Rate</p>
+            <span id="cost-spillwayLevel" class="upg-cost">COST: $90</span>
+          </button>
         </div>
       </div>
     </section>

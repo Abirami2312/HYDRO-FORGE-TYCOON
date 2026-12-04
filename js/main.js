@@ -4,11 +4,13 @@ import { DamRenderer } from './ui/damRenderer.js';
 import { HydroMath } from './engine/hydroMath.js';
 import { GameLoop } from './engine/gameLoop.js';
 import { ReservoirManager } from './engine/reservoirManager.js';
+import { GridEventsManager } from './engine/gridEventsManager.js';
 
 class HydroApp {
   constructor() {
     this.transition = new ScreenTransition();
     this.reservoir = new ReservoirManager();
+    this.gridEvents = new GridEventsManager();
     this.renderer = new DamRenderer('dam-canvas');
 
     this.loginForm = document.getElementById('login-form');
@@ -50,6 +52,15 @@ class HydroApp {
       this.reservoir.setSpillway(nextState);
       this.syncSpillwayUI(nextState);
     });
+
+    document.querySelectorAll('.upgrade-card').forEach((card) => {
+      card.addEventListener('click', () => {
+        const upgType = card.dataset.upgrade;
+        if (this.gridEvents.purchaseUpgrade(upgType, this.reservoir)) {
+          this.refreshUpgradeUI();
+        }
+      });
+    });
   }
 
   setValve(percent) {
@@ -62,6 +73,24 @@ class HydroApp {
     this.spillwayBtn.classList.toggle('open', isOpen);
     this.spillwayBtn.setAttribute('aria-pressed', String(isOpen));
     this.spillwayBtn.textContent = isOpen ? 'SPILLWAY GATE: OPEN' : 'SPILLWAY GATE: CLOSED';
+  }
+
+  refreshUpgradeUI() {
+    const balance = this.reservoir.getAvailableBalance();
+    ['runnerLevel', 'governorLevel', 'spillwayLevel'].forEach((type) => {
+      const lvl = this.gridEvents.upgrades[type];
+      const cost = this.gridEvents.getUpgradeCost(type);
+      const btn = document.querySelector(`.upgrade-card[data-upgrade="${type}"]`);
+      document.getElementById(`lvl-${type}`).textContent = `LV ${lvl}/3`;
+
+      if (lvl >= 3) {
+        document.getElementById(`cost-${type}`).textContent = 'MAXED OUT';
+        btn.disabled = true;
+      } else {
+        document.getElementById(`cost-${type}`).textContent = `COST: $${cost}`;
+        btn.disabled = balance < cost;
+      }
+    });
   }
 
   async handleLogin(event) {
@@ -89,8 +118,10 @@ class HydroApp {
     this.activeSession = session;
     this.currentRpm = 0;
     this.reservoir.reset();
+    this.gridEvents.reset();
     this.setValve(0);
     this.syncSpillwayUI(false);
+    this.refreshUpgradeUI();
 
     if (skipAnimation) {
       document.getElementById('hud-operator').textContent = session.operatorId;
@@ -109,27 +140,56 @@ class HydroApp {
     if (!this.activeSession) return;
 
     const effectiveValve = Number(this.reservoir.levelPercent) < 2 ? 0 : this.valvePercent;
+    const mults = this.gridEvents.getMultipliers();
 
-    const data = HydroMath.calculateTelemetry(
+    const baseData = HydroMath.calculateTelemetry(
       effectiveValve,
       this.currentRpm,
       this.activeSession.sector,
       deltaSeconds
     );
-    this.currentRpm = data.rpm;
+    this.currentRpm = baseData.rpm;
+
+    // Apply turbine runner efficiency and governor RPM ceiling upgrades
+    const boostedMw = (Number(baseData.megawatts) * mults.efficiencyMult).toFixed(2);
+    const boostedMaxRpm = baseData.maxSafeRpm + mults.bonusSafeRpm;
+    const isOverspeed = baseData.rpm > boostedMaxRpm;
+    const effectiveStatus = isOverspeed
+      ? 'OVERSPEED WARNING'
+      : baseData.rpm === 0
+      ? 'IDLE / STANDBY'
+      : Number(boostedMw) < 5
+      ? 'LOW OUTPUT'
+      : 'OPTIMAL';
+
+    const dispatch = this.gridEvents.update(boostedMw, this.activeSession.sector, deltaSeconds);
 
     const resData = this.reservoir.update(
-      data.flowRate,
-      data.megawatts,
+      baseData.flowRate,
+      boostedMw,
       this.activeSession.sector,
-      deltaSeconds
+      deltaSeconds,
+      {
+        inflowMult: mults.inflowMult,
+        bonusSpillwayFlow: mults.bonusSpillwayFlow,
+        bonusRate: dispatch.bonusRate
+      }
     );
 
-    // Update turbine readouts
-    document.getElementById('val-mw').textContent = data.megawatts;
-    document.getElementById('val-rpm').textContent = data.rpm;
-    document.getElementById('val-psi').textContent = data.pressurePsi;
-    document.getElementById('val-hz').textContent = data.gridHz;
+    // Update turbine & dispatch readouts
+    document.getElementById('val-mw').textContent = boostedMw;
+    document.getElementById('val-rpm').textContent = baseData.rpm;
+    document.getElementById('val-psi').textContent = baseData.pressurePsi;
+    document.getElementById('val-hz').textContent = baseData.gridHz;
+
+    const weatherEl = document.getElementById('val-weather');
+    weatherEl.textContent = dispatch.weatherLabel;
+    weatherEl.classList.toggle('storm', dispatch.weatherId !== 'CLEAR');
+
+    document.getElementById('val-target-mw').textContent = dispatch.targetMw;
+    const contractEl = document.getElementById('val-contract-status');
+    contractEl.textContent = dispatch.isMatched ? 'MATCHED (+50% PAYOUT)' : 'ADJUST VALVE TO MATCH';
+    contractEl.className = `dispatch-val ${dispatch.isMatched ? 'contract-active' : 'contract-miss'}`;
 
     // Update reservoir & economy readouts
     document.getElementById('val-reservoir').textContent = resData.levelPercent;
@@ -138,9 +198,8 @@ class HydroApp {
     document.getElementById('val-mwh').textContent = resData.totalMwh;
     document.getElementById('hud-revenue').textContent = `$${resData.netRevenue}`;
 
-    const isOverspeed = data.status === 'OVERSPEED WARNING';
     const statusEl = document.getElementById('hud-status');
-    statusEl.textContent = data.status;
+    statusEl.textContent = effectiveStatus;
     statusEl.classList.toggle('warning', isOverspeed);
 
     const alertEl = document.getElementById('reservoir-alert');
@@ -152,9 +211,9 @@ class HydroApp {
     }
 
     // Progress bars
-    document.getElementById('bar-mw').style.width = `${Math.min(100, (Number(data.megawatts) / 50) * 100)}%`;
+    document.getElementById('bar-mw').style.width = `${Math.min(100, (Number(boostedMw) / 50) * 100)}%`;
     const rpmBar = document.getElementById('bar-rpm');
-    rpmBar.style.width = `${Math.min(100, (data.rpm / data.maxSafeRpm) * 100)}%`;
+    rpmBar.style.width = `${Math.min(100, (baseData.rpm / boostedMaxRpm) * 100)}%`;
     rpmBar.classList.toggle('danger', isOverspeed);
 
     const resBar = document.getElementById('bar-reservoir');
@@ -162,14 +221,16 @@ class HydroApp {
     resBar.classList.toggle('danger', Number(resData.levelPercent) >= 90 || Number(resData.levelPercent) <= 15);
 
     document.getElementById('bar-flow').style.width = `${Math.min(100, (Number(resData.totalOutflow) / 350) * 100)}%`;
-    document.getElementById('bar-hz').style.width = `${Math.min(100, (Number(data.gridHz) / 65) * 100)}%`;
+    document.getElementById('bar-hz').style.width = `${Math.min(100, (Number(baseData.gridHz) / 65) * 100)}%`;
     document.getElementById('bar-mwh').style.width = `${Math.min(100, (Number(resData.totalMwh) / 25) * 100)}%`;
+
+    this.refreshUpgradeUI();
 
     // Render live animated dam cross-section
     this.renderer.render({
       levelPercent: Number(resData.levelPercent),
       valvePercent: effectiveValve,
-      rpm: data.rpm,
+      rpm: baseData.rpm,
       spillwayOpen: resData.spillwayOpen,
       isOverspeed
     }, deltaSeconds);
