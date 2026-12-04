@@ -3,13 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>HYDRO-FORGE // Sector 07 Dam Control</title>
+  <title>HYDRO-FORGE // 8-Level Dam Campaign</title>
   <link rel="stylesheet" href="css/theme.css" />
   <link rel="stylesheet" href="css/login.css" />
   <link rel="stylesheet" href="css/game.css" />
 </head>
 <body>
-  <!-- PHASE 1: INDUSTRIAL / HYDRO LOGIN SCREEN -->
+  <!-- PHASE 1 & 13: OPERATOR LOGIN + 8-LEVEL CAMPAIGN SELECTOR -->
   <main id="login-screen" class="screen active" aria-label="Operator Authentication">
     <div class="water-bg-overlay"></div>
     
@@ -22,20 +22,25 @@
       <header class="terminal-header">
         <div class="status-beacon"></div>
         <div>
-          <h1>HYDRO-FORGE OS <span class="version">v4.12</span></h1>
-          <p class="subtitle">HOOVER-CLASS TURBINE &amp; RESERVOIR GRID</p>
+          <h1>HYDRO-FORGE OS <span class="version">v4.13</span></h1>
+          <p class="subtitle">8-LEVEL HYDROELECTRIC CAMPAIGN</p>
         </div>
       </header>
 
       <div class="pressure-gauge-bar">
-        <span>PENSTOCK PRESSURE: <strong>NOMINAL (142 PSI)</strong></span>
+        <span>UNLOCKED: <strong id="login-unlocked-lvl">LEVEL 01 / 08</strong></span>
         <span>GRID FREQ: <strong>60.00 Hz</strong></span>
+      </div>
+
+      <div class="career-preview-box">
+        <span>CAREER FUNDS: <strong id="login-career-funds">$0.00</strong></span>
+        <span>CLEARED: <strong id="login-career-cleared">0 / 8</strong></span>
       </div>
 
       <form id="login-form" novalidate>
         <div class="input-group">
           <label for="operator-id">OPERATOR CALLSIGN</label>
-          <input type="text" id="operator-id" name="operatorId" placeholder="e.g., ENG-04" autocomplete="off" maxlength="16" required />
+          <input type="text" id="operator-id" name="operatorId" placeholder="e.g., ABI123" autocomplete="off" maxlength="16" required />
         </div>
 
         <div class="input-group">
@@ -45,19 +50,16 @@
         </div>
 
         <div class="input-group">
-          <label for="sector-select">ASSIGNED TURBINE SECTOR</label>
-          <select id="sector-select" name="sector">
-            <option value="ALPHA">Sector Alpha — Upper Spillway (Standard)</option>
-            <option value="BETA">Sector Beta — Deep Penstock (High Pressure)</option>
-            <option value="GAMMA">Sector Gamma — Flood Control (Expert)</option>
-          </select>
+          <label for="sector-select">SELECT CAMPAIGN LEVEL (1–8)</label>
+          <select id="sector-select" name="sector"></select>
+          <div id="level-briefing-box" class="level-briefing-box"></div>
         </div>
 
         <div id="auth-feedback" class="feedback-banner" role="alert" aria-live="polite"></div>
 
         <button type="submit" id="engage-btn" class="industrial-btn">
           <span class="btn-led"></span>
-          INITIALIZE CONTROL CONSOLE
+          LAUNCH CAMPAIGN LEVEL
         </button>
       </form>
     </section>
@@ -71,7 +73,7 @@
     </div>
   </div>
 
-  <!-- GAME VIEW (PHASE 12: SUBSTATION LOAD ROUTING & 24H DISPATCH) -->
+  <!-- GAME VIEW (PHASE 13: 8-LEVEL CAMPAIGN & MISSION GOALS) -->
   <main id="game-screen" class="screen hidden" aria-label="Dam Control Room">
     <header class="hud-top-bar">
       <div class="hud-badge">
@@ -79,15 +81,15 @@
         <span id="hud-operator" class="value">---</span>
       </div>
       <div class="hud-badge">
-        <span class="label">SECTOR:</span>
-        <span id="hud-sector" class="value">---</span>
+        <span class="label">CAMPAIGN:</span>
+        <span id="hud-sector" class="value">LEVEL 01</span>
       </div>
       <div class="hud-badge">
-        <span class="label">SHIFT UPTIME:</span>
-        <span id="hud-timer" class="value">00:00</span>
+        <span class="label">SHIFT TIMER:</span>
+        <span id="hud-timer" class="value">03:00</span>
       </div>
       <div class="hud-badge">
-        <span class="label">AVAILABLE FUNDS:</span>
+        <span class="label">CAREER FUNDS:</span>
         <span id="hud-revenue" class="value revenue-val">$0.00</span>
       </div>
       <div class="hud-badge">
@@ -96,12 +98,25 @@
       </div>
       <div class="hud-actions">
         <button type="button" id="audio-btn" class="audio-btn" aria-pressed="false">AUDIO: MUTED</button>
-        <button type="button" id="logout-btn" class="industrial-btn danger-btn">TERMINATE SHIFT</button>
+        <button type="button" id="logout-btn" class="industrial-btn danger-btn">SAVE &amp; EXIT</button>
       </div>
     </header>
 
     <section id="game-viewport" class="control-deck">
       <div id="reservoir-alert" class="alert-strip hidden" role="status"></div>
+
+      <!-- LEVEL MISSION OBJECTIVE BAR -->
+      <div id="mission-bar" class="mission-bar">
+        <div>
+          <div id="mission-title" class="mission-title">LEVEL 01 OBJECTIVE</div>
+          <div id="mission-briefing" class="fault-desc">Open turbine intake sliders to start generating power!</div>
+        </div>
+        <div class="mission-goals">
+          <span>LEVEL REVENUE: <strong id="goal-rev-progress">$0 / $150</strong></span>
+          <span>LEVEL EXPORT: <strong id="goal-mwh-progress">0.00 / 1.20 MWh</strong></span>
+        </div>
+        <button type="button" id="next-level-btn" class="next-level-btn hidden">LAUNCH NEXT LEVEL &rarr;</button>
+      </div>
 
       <!-- REGIONAL DISPATCH, 24H CLOCK & TARIFF BAR -->
       <div class="dispatch-bar">
@@ -203,7 +218,7 @@
         </article>
 
         <article class="telemetry-card">
-          <span class="card-title">SHIFT ENERGY EXPORTED</span>
+          <span class="card-title">LEVEL ENERGY EXPORTED</span>
           <div class="card-readout"><span id="val-mwh">0.00</span> <small>MWh</small></div>
           <div class="meter-track"><div id="bar-mwh" class="meter-fill"></div></div>
         </article>
@@ -214,7 +229,7 @@
         <div class="actuator-header">
           <div>
             <h2>DUAL PENSTOCK VALVES &amp; THERMAL COOLING</h2>
-            <p>Maximize MW output during Evening Peak (17:00–22:59) for 1.75x tariff rates</p>
+            <p>Slide valves up or click BALANCED SYNC (65% / 65%) to spin turbines</p>
           </div>
           <div class="aux-controls">
             <button type="button" id="cooling-btn" class="cooling-btn" aria-pressed="false">
@@ -298,8 +313,11 @@
       <!-- ENGINEERING UPGRADE BAY -->
       <div class="upgrade-panel">
         <div class="upgrade-header">
-          <h2>ENGINEERING UPGRADE BAY</h2>
-          <span>Reinvest shift revenue to reinforce dam hardware (Max Lv.3)</span>
+          <div>
+            <h2>ENGINEERING UPGRADE BAY (PERSISTENT CAREER)</h2>
+            <span>Upgrades &amp; unlocked levels auto-save to your operator profile</span>
+          </div>
+          <button type="button" id="reset-career-btn" class="drill-btn">RESET CAREER SAVE</button>
         </div>
         <div class="upgrade-grid">
           <button type="button" class="upgrade-card" data-upgrade="runnerLevel">
