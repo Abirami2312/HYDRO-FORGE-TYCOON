@@ -86,7 +86,7 @@
     </div>
   </div>
 
-  <!-- GAME VIEW (TARGET FOR PHASE 1 TRANSITION) -->
+  <!-- GAME VIEW (PHASE 2: TURBINE & HYDRO-PHYSICS CONSOLE) -->
   <main id="game-screen" class="screen hidden" aria-label="Dam Control Room">
     <header class="hud-top-bar">
       <div class="hud-badge">
@@ -101,15 +101,61 @@
         <span class="label">SHIFT UPTIME:</span>
         <span id="hud-timer" class="value">00:00</span>
       </div>
+      <div class="hud-badge">
+        <span class="label">SYSTEM:</span>
+        <span id="hud-status" class="value status-pill">IDLE / STANDBY</span>
+      </div>
       <button id="logout-btn" class="industrial-btn danger-btn">TERMINATE SHIFT</button>
     </header>
 
-    <div id="game-viewport" class="viewport-placeholder">
-      <div class="blueprint-grid">
-        <h2>TURBINE HALL TELEMETRY ONLINE</h2>
-        <p>Session verified. Ready for Phase 2 fluid &amp; generator simulation modules.</p>
+    <section id="game-viewport" class="control-deck">
+      <!-- LIVE TELEMETRY GAUGES -->
+      <div class="telemetry-grid">
+        <article class="telemetry-card">
+          <span class="card-title">POWER GENERATION</span>
+          <div class="card-readout"><span id="val-mw">0.00</span> <small>MW</small></div>
+          <div class="meter-track"><div id="bar-mw" class="meter-fill"></div></div>
+        </article>
+
+        <article class="telemetry-card">
+          <span class="card-title">TURBINE ROTATION</span>
+          <div class="card-readout"><span id="val-rpm">0</span> <small>RPM</small></div>
+          <div class="meter-track"><div id="bar-rpm" class="meter-fill"></div></div>
+        </article>
+
+        <article class="telemetry-card">
+          <span class="card-title">PENSTOCK FLOW RATE</span>
+          <div class="card-readout"><span id="val-flow">0.0</span> <small>m³/s</small></div>
+          <div class="meter-track"><div id="bar-flow" class="meter-fill"></div></div>
+        </article>
+
+        <article class="telemetry-card">
+          <span class="card-title">PRESSURE / GRID FREQ</span>
+          <div class="card-readout"><span id="val-psi">0</span> <small>PSI</small> | <span id="val-hz">0.00</span> <small>Hz</small></div>
+          <div class="meter-track"><div id="bar-hz" class="meter-fill"></div></div>
+        </article>
       </div>
-    </div>
+
+      <!-- INTAKE VALVE ACTUATOR PANEL -->
+      <div class="actuator-panel">
+        <div class="actuator-header">
+          <div>
+            <h2>MAIN PENSTOCK INTAKE VALVE</h2>
+            <p>Adjust gate aperture to regulate water flow into Francis Turbine #01</p>
+          </div>
+          <div class="valve-readout"><span id="valve-pct">0</span>% OPEN</div>
+        </div>
+
+        <input type="range" id="valve-slider" min="0" max="100" value="0" class="hydro-slider" />
+
+        <div class="preset-buttons">
+          <button type="button" class="preset-btn" data-valve="0">EMERGENCY SCRAM (0%)</button>
+          <button type="button" class="preset-btn" data-valve="45">BASELOAD (45%)</button>
+          <button type="button" class="preset-btn" data-valve="75">OPTIMAL SYNC (75%)</button>
+          <button type="button" class="preset-btn warn" data-valve="100">MAX OVERDRIVE (100%)</button>
+        </div>
+      </div>
+    </section>
   </main>
 
   <script type="module" src="js/main.js"></script>

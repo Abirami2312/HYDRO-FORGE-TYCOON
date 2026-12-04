@@ -1,5 +1,7 @@
 import { SessionManager } from './auth/sessionManager.js';
 import { ScreenTransition } from './ui/screenTransition.js';
+import { HydroMath } from './engine/hydroMath.js';
+import { GameLoop } from './engine/gameLoop.js';
 
 class HydroApp {
   constructor() {
@@ -7,13 +9,18 @@ class HydroApp {
     this.loginForm = document.getElementById('login-form');
     this.feedbackBanner = document.getElementById('auth-feedback');
     this.logoutBtn = document.getElementById('logout-btn');
-    this.uptimeInterval = null;
+    this.valveSlider = document.getElementById('valve-slider');
 
+    this.uptimeInterval = null;
+    this.activeSession = null;
+    this.valvePercent = 0;
+    this.currentRpm = 0;
+
+    this.gameLoop = new GameLoop((dt) => this.updateSimulation(dt));
     this.init();
   }
 
   init() {
-    // Check for existing valid session on boot
     const existingSession = SessionManager.getActiveSession();
     if (existingSession) {
       this.enterGame(existingSession, true);
@@ -21,6 +28,22 @@ class HydroApp {
 
     this.loginForm.addEventListener('submit', (e) => this.handleLogin(e));
     this.logoutBtn.addEventListener('click', () => this.handleLogout());
+
+    this.valveSlider.addEventListener('input', (e) => {
+      this.setValve(Number(e.target.value));
+    });
+
+    document.querySelectorAll('.preset-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.setValve(Number(btn.dataset.valve));
+      });
+    });
+  }
+
+  setValve(percent) {
+    this.valvePercent = percent;
+    this.valveSlider.value = percent;
+    document.getElementById('valve-pct').textContent = percent;
   }
 
   async handleLogin(event) {
@@ -45,6 +68,10 @@ class HydroApp {
   }
 
   async enterGame(session, skipAnimation = false) {
+    this.activeSession = session;
+    this.currentRpm = 0;
+    this.setValve(0);
+
     if (skipAnimation) {
       document.getElementById('hud-operator').textContent = session.operatorId;
       document.getElementById('hud-sector').textContent = `SECTOR ${session.sector}`;
@@ -55,6 +82,37 @@ class HydroApp {
     }
 
     this.startShiftClock(session.loginTimestamp);
+    this.gameLoop.start();
+  }
+
+  updateSimulation(deltaSeconds) {
+    if (!this.activeSession) return;
+
+    const data = HydroMath.calculateTelemetry(
+      this.valvePercent,
+      this.currentRpm,
+      this.activeSession.sector,
+      deltaSeconds
+    );
+    this.currentRpm = data.rpm;
+
+    document.getElementById('val-mw').textContent = data.megawatts;
+    document.getElementById('val-rpm').textContent = data.rpm;
+    document.getElementById('val-flow').textContent = data.flowRate;
+    document.getElementById('val-psi').textContent = data.pressurePsi;
+    document.getElementById('val-hz').textContent = data.gridHz;
+
+    const statusEl = document.getElementById('hud-status');
+    statusEl.textContent = data.status;
+    statusEl.classList.toggle('warning', data.status === 'OVERSPEED WARNING');
+
+    document.getElementById('bar-mw').style.width = `${Math.min(100, (Number(data.megawatts) / 50) * 100)}%`;
+    const rpmBar = document.getElementById('bar-rpm');
+    rpmBar.style.width = `${Math.min(100, (data.rpm / data.maxSafeRpm) * 100)}%`;
+    rpmBar.classList.toggle('danger', data.rpm > data.maxSafeRpm);
+
+    document.getElementById('bar-flow').style.width = `${this.valvePercent}%`;
+    document.getElementById('bar-hz').style.width = `${Math.min(100, (Number(data.gridHz) / 65) * 100)}%`;
   }
 
   startShiftClock(startTime) {
@@ -73,8 +131,10 @@ class HydroApp {
   }
 
   handleLogout() {
+    this.gameLoop.stop();
     clearInterval(this.uptimeInterval);
     SessionManager.clearSession();
+    this.activeSession = null;
     this.loginForm.reset();
     this.feedbackBanner.textContent = '';
     this.transition.toLoginView();
@@ -82,3 +142,4 @@ class HydroApp {
 }
 
 window.addEventListener('DOMContentLoaded', () => new HydroApp());
+  

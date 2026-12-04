@@ -1,4 +1,3 @@
-/* css/game.css */
 #game-screen {
   flex-direction: column;
   justify-content: flex-start;
@@ -7,6 +6,7 @@
 .hud-top-bar {
   width: 100%;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 1.5rem;
   padding: 0.75rem 1.5rem;
@@ -26,6 +26,11 @@
   font-size: 0.9rem;
 }
 
+.status-pill.warning {
+  color: var(--danger-red);
+  text-shadow: 0 0 8px rgba(255, 61, 0, 0.5);
+}
+
 .danger-btn {
   width: auto;
   margin-left: auto;
@@ -40,22 +45,142 @@
   box-shadow: 0 0 12px rgba(255, 61, 0, 0.3);
 }
 
-.viewport-placeholder {
+.control-deck {
   flex: 1;
   width: 100%;
+  padding: 2rem;
   display: flex;
-  align-items: center;
-  justify-content: center;
+  flex-direction: column;
+  gap: 1.75rem;
+  overflow-y: auto;
   background-image: 
-    linear-gradient(rgba(0, 229, 255, 0.05) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(0, 229, 255, 0.05) 1px, transparent 1px);
+    linear-gradient(rgba(0, 229, 255, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 229, 255, 0.04) 1px, transparent 1px);
   background-size: 32px 32px;
 }
 
-.blueprint-grid {
-  text-align: center;
-  padding: 2rem;
-  border: 1px dashed var(--hydro-cyan);
-  background: rgba(11, 18, 24, 0.85);
+.telemetry-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1.25rem;
+}
+
+.telemetry-card {
+  background: linear-gradient(160deg, var(--steel-panel), var(--steel-dark));
+  border: 1px solid var(--steel-border);
+  border-radius: 6px;
+  padding: 1.25rem;
   font-family: var(--font-mono);
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
+}
+
+.card-title {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  letter-spacing: 1px;
+}
+
+.card-readout {
+  font-size: 1.65rem;
+  font-weight: bold;
+  color: var(--hydro-cyan);
+  margin: 0.65rem 0;
+}
+
+.card-readout small {
+  font-size: 0.85rem;
+  color: var(--amber-warn);
+}
+
+.meter-track {
+  width: 100%;
+  height: 8px;
+  background: #091016;
+  border: 1px solid #243442;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.meter-fill {
+  height: 100%;
+  width: 0%;
+  background: var(--hydro-cyan);
+  transition: width 0.1s linear, background-color 0.2s ease;
+}
+
+.meter-fill.danger {
+  background: var(--danger-red);
+}
+
+.actuator-panel {
+  background: var(--steel-panel);
+  border: 2px solid var(--steel-border);
+  border-radius: 6px;
+  padding: 1.5rem;
+  font-family: var(--font-mono);
+}
+
+.actuator-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.25rem;
+}
+
+.actuator-header h2 {
+  font-size: 1rem;
+  color: var(--amber-warn);
+}
+
+.actuator-header p {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  margin-top: 0.25rem;
+}
+
+.valve-readout {
+  font-size: 1.35rem;
+  font-weight: bold;
+  color: var(--hydro-cyan);
+  background: #091016;
+  padding: 0.5rem 0.9rem;
+  border: 1px solid var(--hydro-cyan);
+  border-radius: 4px;
+}
+
+.hydro-slider {
+  width: 100%;
+  accent-color: var(--hydro-cyan);
+  height: 10px;
+  cursor: pointer;
+  margin-bottom: 1.25rem;
+}
+
+.preset-buttons {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 0.75rem;
+}
+
+.preset-btn {
+  padding: 0.65rem;
+  background: #0d1720;
+  border: 1px solid var(--steel-border);
+  border-radius: 4px;
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s;
+}
+
+.preset-btn:hover {
+  border-color: var(--hydro-cyan);
+  background: rgba(0, 229, 255, 0.12);
+}
+
+.preset-btn.warn:hover {
+  border-color: var(--danger-red);
+  color: var(--danger-red);
+  background: rgba(255, 61, 0, 0.12);
 }
