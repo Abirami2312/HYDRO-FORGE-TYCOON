@@ -1,14 +1,22 @@
-# HYDRO-FORGE TYCOON (v5.0 Final Release)
+# Water Pipes (G0007)
 
-An interactive 8-level hydroelectric dam control room & power grid tycoon simulation built with modular HTML5, CSS3, Canvas 2D, Web Audio API, and Vanilla ES6 JavaScript.
+A two-level, single-screen 2D pipe-rotation puzzle built with HTML, CSS, Canvas 2D, and vanilla JavaScript. Sign in with a local operator profile, review the instructions, then rotate the pipes to connect the spring to the drain.
 
-## Core Features
-- **8-Level Unlockable Campaign:** Progress from *Level 01 — Creekside Starter Weir* to *Level 08 — Hoover-Class Grand Finale* with star ratings, operator rank promotions, and `localStorage` career persistence.
-- **Interactive Hydro-Structural Canvas:** Click directly on Turbine #01, Turbine #02, or the Spillway Gate on the live dam cross-section—or use precision intake sliders.
-- **Real-Time Physics & Grid Economy:** Dynamic reservoir head levels, dual turbine RPM/frequency synchronization, bearing thermal wear & cooling loops, emergency fault interlocks, 24-hour time-of-use tariffs, and 230kV substation feeder routing.
-- **Procedural Web Audio Soundscape:** Synthesized turbine hum, rushing water flow, and fault alarms with zero external audio assets.
+## Run
 
-## How to Play
-1. Open `index.html` via a local web server (such as VS Code Live Server) and sign in with any 3+ character Callsign and Security Key (`HYDRO` or 4+ characters).
-2. Click **BALANCED SYNC (65% / 65%)** or click the turbines directly on the dam schematic to generate power.
-3. Clear red emergency faults immediately, route surplus power (`8+ MW`) to the **Heavy Smelter Bus** for `+25%` revenue, and buy permanent upgrades in the **Upgrade Bay**.
+Open `index.html` in a browser or use VS Code Live Server. No build step or online account is required. The callsign and access key are only checked in the browser; the key is not stored or sent anywhere.
+
+## Controls
+
+- Click a pipe to rotate it clockwise and select it.
+- Press **Space** or click **Rotate Selected Pipe** to rotate the selected pipe again.
+- Press **1** or click **Gate A** to open the North Sluice in Level 2.
+- Press **2** or click **Gate B** to open the Reed Gate in Level 2.
+- Press **R** or click **Restart Level** to start the current level over.
+
+## Levels
+
+- **Level 1 — Starter Run:** Learn the pipe route with unlimited turns and a three-minute timer.
+- **Level 2 — The Reed Marsh:** Open both sluice switches and complete the route within two minutes and thirty seconds. Each pipe turn costs one drop; each switch costs two. The reserve is capped at twelve drops.
+
+Complete Level 1 to unlock Level 2. Connecting the spring to the drain wins the level; running out of time or water loses it. Score is awarded for completing a level, with bonuses for remaining time and water.

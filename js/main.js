@@ -1,642 +1,626 @@
-import { SessionManager } from './auth/sessionManager.js';
-import { CareerStorage } from './auth/careerStorage.js';
-import { ScreenTransition } from './ui/screenTransition.js';
-import { DamRenderer } from './ui/damRenderer.js';
-import { TelemetryChart } from './ui/telemetryChart.js';
-import { HydroMath } from './engine/hydroMath.js';
-import { GameLoop } from './engine/gameLoop.js';
-import { ReservoirManager } from './engine/reservoirManager.js';
-import { GridEventsManager } from './engine/gridEventsManager.js';
-import { MaintenanceManager } from './engine/maintenanceManager.js';
-import { FaultManager } from './engine/faultManager.js';
-import { ShiftClockManager } from './engine/shiftClockManager.js';
-import { SubstationManager } from './engine/substationManager.js';
-import { CAMPAIGN_LEVELS, getLevelConfig } from './engine/campaignLevels.js';
-import { SoundEngine } from './audio/soundEngine.js';
+const SIZE = 5;
+const DIRECTIONS = [
+  { bit: 1, opposite: 4, dx: 0, dy: -1 },
+  { bit: 2, opposite: 8, dx: 1, dy: 0 },
+  { bit: 4, opposite: 1, dx: 0, dy: 1 },
+  { bit: 8, opposite: 2, dx: -1, dy: 0 }
+];
+const SHAPES = { straight: 5, elbow: 3, tee: 11, cross: 15 };
 
-class HydroApp {
-  constructor() {
-    this.transition = new ScreenTransition();
-    this.reservoir = new ReservoirManager();
-    this.gridEvents = new GridEventsManager();
-    this.maintenance = new MaintenanceManager();
-    this.faults = new FaultManager();
-    this.shiftClock = new ShiftClockManager();
-    this.substation = new SubstationManager();
-    this.renderer = new DamRenderer('dam-canvas');
-    this.chart = new TelemetryChart('telemetry-chart');
-    this.sound = new SoundEngine();
-
-    this.loginForm = document.getElementById('login-form');
-    this.operatorInput = document.getElementById('operator-id');
-    this.levelSelect = document.getElementById('sector-select');
-    this.feedbackBanner = document.getElementById('auth-feedback');
-    this.logoutBtn = document.getElementById('logout-btn');
-    this.audioBtn = document.getElementById('audio-btn');
-    this.valveSlider1 = document.getElementById('valve-slider-1');
-    this.valveSlider2 = document.getElementById('valve-slider-2');
-    this.spillwayBtn = document.getElementById('spillway-btn');
-    this.coolingBtn = document.getElementById('cooling-btn');
-    this.repairBtn = document.getElementById('repair-btn');
-    this.drillFaultBtn = document.getElementById('drill-fault-btn');
-    this.clearFaultBtn = document.getElementById('clear-fault-btn');
-    this.resetCareerBtn = document.getElementById('reset-career-btn');
-    this.nextLevelBtn = document.getElementById('next-level-btn');
-    this.resultModal = document.getElementById('result-modal');
-    this.modalRetryBtn = document.getElementById('modal-retry-btn');
-    this.modalNextBtn = document.getElementById('modal-next-btn');
-
-    this.activeSession = null;
-    this.careerProfile = null;
-    this.currentLevelCfg = CAMPAIGN_LEVELS[0];
-    this.levelRemainingSec = 180;
-    this.levelEnded = false;
-    this.autoSaveTimer = 0;
-    this.valve1Percent = 0;
-    this.valve2Percent = 0;
-    this.rpm1 = 0;
-    this.rpm2 = 0;
-
-    this.gameLoop = new GameLoop((dt) => this.updateSimulation(dt));
-    this.init();
+const LEVELS = {
+  1: {
+    title: 'Find the flow.',
+    kicker: 'LEVEL 01 · STARTER RUN',
+    description: 'Turn each pipe until the spring reaches the outlet. One clean route is all you need.',
+    objective: 'Connect source to outlet',
+    briefing: 'A calm starter stretch. Learn the shape of the current.',
+    seconds: 180,
+    reserve: null,
+    hint: 'Start with the glowing pipe.',
+    pieces: [
+      { x: 0, y: 2, type: 'elbow', target: 3, rotation: 2, route: true },
+      { x: 0, y: 1, type: 'elbow', target: 1, rotation: 0, route: true },
+      { x: 1, y: 1, type: 'straight', target: 1, rotation: 0, route: true },
+      { x: 2, y: 1, type: 'elbow', target: 2, rotation: 1, route: true },
+      { x: 2, y: 2, type: 'elbow', target: 0, rotation: 3, route: true },
+      { x: 3, y: 2, type: 'straight', target: 1, rotation: 0, route: true },
+      { x: 1, y: 0, type: 'elbow', rotation: 3 }, { x: 3, y: 0, type: 'straight', rotation: 1 },
+      { x: 4, y: 0, type: 'elbow', rotation: 0 }, { x: 1, y: 3, type: 'straight', rotation: 0 },
+      { x: 3, y: 3, type: 'elbow', rotation: 2 }, { x: 4, y: 3, type: 'elbow', rotation: 1 },
+      { x: 0, y: 4, type: 'tee', rotation: 2 }, { x: 2, y: 4, type: 'straight', rotation: 0 },
+      { x: 4, y: 4, type: 'elbow', rotation: 1 }
+    ],
+    gates: []
+  },
+  2: {
+    title: 'Mind the gates.',
+    kicker: 'LEVEL 02 · THE REED MARSH',
+    description: 'The current meets two closed sluices. Open both, then route the water before your reserve runs dry.',
+    objective: 'Open both gates · reach the drain',
+    briefing: 'Two sluices. Twelve drops. Every turn counts.',
+    seconds: 150,
+    reserve: 12,
+    hint: 'Open the sluices, then follow the pipe turns.',
+    pieces: [
+      { x: 0, y: 2, type: 'elbow', target: 3, rotation: 2, route: true },
+      { x: 0, y: 1, type: 'elbow', target: 1, rotation: 0, route: true },
+      { x: 1, y: 1, type: 'straight', target: 1, rotation: 0, route: true },
+      { x: 2, y: 1, type: 'elbow', target: 2, rotation: 1, route: true },
+      { x: 2, y: 2, type: 'elbow', target: 0, rotation: 3, route: true },
+      { x: 3, y: 2, type: 'straight', target: 1, rotation: 0, route: true },
+      { x: 1, y: 0, type: 'elbow', rotation: 3 }, { x: 3, y: 0, type: 'straight', rotation: 1 },
+      { x: 4, y: 0, type: 'elbow', rotation: 0 }, { x: 1, y: 3, type: 'straight', rotation: 0 },
+      { x: 3, y: 3, type: 'elbow', rotation: 2 }, { x: 4, y: 3, type: 'elbow', rotation: 1 },
+      { x: 0, y: 4, type: 'tee', rotation: 2 }, { x: 2, y: 4, type: 'straight', rotation: 0 },
+      { x: 4, y: 4, type: 'elbow', rotation: 1 }
+    ],
+    gates: [
+      { x: 1, y: 1, name: 'NORTH SLUICE' },
+      { x: 2, y: 1, name: 'REED GATE' }
+    ]
   }
+};
 
-  getOperatorRank(clearedCount) {
-    if (clearedCount >= 8) return 'CHIEF GRID DIRECTOR';
-    if (clearedCount >= 6) return 'MASTER HYDRO-ENGINEER';
-    if (clearedCount >= 4) return 'SENIOR TURBINE LEAD';
-    if (clearedCount >= 2) return 'GRID OPERATOR II';
-    return 'JUNIOR ENGINEER';
+const canvas = document.getElementById('pipe-board');
+const ctx = canvas.getContext('2d');
+const ui = {
+  loginScreen: document.getElementById('login-screen'),
+  briefingScreen: document.getElementById('briefing-screen'),
+  gameShell: document.getElementById('game-shell'),
+  loginForm: document.getElementById('login-form'),
+  operatorName: document.getElementById('operator-name'),
+  accessCode: document.getElementById('access-code'),
+  loginFeedback: document.getElementById('login-feedback'),
+  briefingOperator: document.getElementById('briefing-operator'),
+  operatorDisplay: document.getElementById('operator-display'),
+  beginGame: document.getElementById('begin-game'),
+  backToLogin: document.getElementById('back-to-login'),
+  rotateControl: document.getElementById('rotate-control'),
+  restartControl: document.getElementById('restart-control'),
+  score: document.getElementById('score'),
+  timer: document.getElementById('timer'),
+  title: document.getElementById('level-title'),
+  kicker: document.getElementById('level-kicker'),
+  description: document.getElementById('level-description'),
+  objective: document.getElementById('objective'),
+  briefing: document.getElementById('briefing'),
+  boardLabel: document.getElementById('board-level-label'),
+  hint: document.getElementById('board-hint'),
+  routeLight: document.querySelector('.route-state'),
+  routeStatus: document.getElementById('route-status'),
+  routeMessage: document.getElementById('route-message'),
+  reserveCount: document.getElementById('reserve-count'),
+  reserveUnit: document.getElementById('reserve-unit'),
+  reserveFill: document.getElementById('reserve-meter-fill'),
+  reserveNote: document.getElementById('reserve-note'),
+  resourceCard: document.getElementById('resource-card'),
+  switchesCard: document.getElementById('switches-card'),
+  switchButtons: [...document.querySelectorAll('.switch-button')],
+  overlay: document.getElementById('result-overlay'),
+  resultArt: document.getElementById('result-art'),
+  resultEyebrow: document.getElementById('result-eyebrow'),
+  resultTitle: document.getElementById('result-title'),
+  resultCopy: document.getElementById('result-copy'),
+  resultScore: document.getElementById('result-score'),
+  resultRestart: document.getElementById('result-restart'),
+  resultNext: document.getElementById('result-next'),
+  timerStat: document.querySelector('.timer-stat strong'),
+  levelNode1: document.getElementById('level-node-1'),
+  levelNode2: document.getElementById('level-node-2')
+};
+
+let levelNumber = 1;
+let level;
+let pieces = [];
+let gates = [];
+let reserve = null;
+let secondsLeft = 0;
+let score = 0;
+let selectedPiece = null;
+let gameState = 'menu';
+let lastReward = 0;
+let animationFrame = 0;
+let boardGeometry = null;
+let pointerCell = null;
+let operatorName = '';
+
+function clonePieces(source) {
+  return source.map(piece => ({ ...piece }));
+}
+
+function startLevel(number) {
+  levelNumber = number;
+  level = LEVELS[number];
+  pieces = clonePieces(level.pieces);
+  gates = level.gates.map(gate => ({ ...gate, open: false }));
+  reserve = level.reserve;
+  secondsLeft = level.seconds;
+  selectedPiece = null;
+  pointerCell = null;
+  gameState = 'playing';
+  lastReward = 0;
+  ui.overlay.classList.add('hidden');
+  ui.title.textContent = level.title;
+  ui.kicker.textContent = level.kicker;
+  ui.description.textContent = level.description;
+  ui.objective.textContent = level.objective;
+  ui.briefing.textContent = level.briefing;
+  ui.boardLabel.textContent = `0${number} / 02`;
+  ui.hint.textContent = level.hint;
+  ui.switchesCard.classList.toggle('hidden', gates.length === 0);
+  ui.resourceCard.classList.toggle('unlimited', reserve === null);
+  ui.levelNode1.classList.toggle('active', number === 1);
+  ui.levelNode1.classList.toggle('complete', number === 2);
+  ui.levelNode2.classList.toggle('active', number === 2);
+  ui.levelNode2.classList.remove('complete');
+  syncSwitchButtons();
+  updateHud();
+  updateRoute();
+  drawBoard();
+}
+
+function getPiece(x, y) {
+  return pieces.find(piece => piece.x === x && piece.y === y);
+}
+
+function getGate(x, y) {
+  return gates.find(gate => gate.x === x && gate.y === y);
+}
+
+function connections(piece) {
+  let mask = SHAPES[piece.type];
+  for (let turn = 0; turn < piece.rotation; turn += 1) {
+    mask = ((mask << 1) & 15) | ((mask >> 3) & 1);
   }
+  return mask;
+}
 
-  init() {
-    this.refreshLoginCampaignUI(this.operatorInput.value);
+function hasConnector(piece, direction) {
+  return Boolean(connections(piece) & direction);
+}
 
-    this.operatorInput.addEventListener('input', (e) => {
-      this.refreshLoginCampaignUI(e.target.value);
-    });
+function getReachable() {
+  const reached = new Set();
+  const first = getPiece(0, 2);
+  if (!first || !hasConnector(first, 8)) return { reached, solved: false, blocked: false };
 
-    this.levelSelect.addEventListener('change', () => {
-      this.updateLevelBriefing();
-    });
+  const queue = [first];
+  reached.add('0,2');
+  let solved = false;
+  let blocked = false;
 
-    // Interactive Canvas Click Controls (Turbines #01/#02 & Spillway)
-    this.renderer.setClickHandlers({
-      onToggleUnit1: () => {
-        const next = this.valve1Percent > 0 ? 0 : 65;
-        this.sound.playClick(next > 0 ? 620 : 340);
-        this.setValves(next, this.valve2Percent);
-      },
-      onToggleUnit2: () => {
-        const next = this.valve2Percent > 0 ? 0 : 65;
-        this.sound.playClick(next > 0 ? 620 : 340);
-        this.setValves(this.valve1Percent, next);
-      },
-      onToggleSpillway: () => {
-        const nextState = !this.reservoir.spillwayOpen;
-        this.reservoir.setSpillway(nextState);
-        this.syncSpillwayUI(nextState);
-        this.sound.playClick(nextState ? 420 : 340);
+  while (queue.length) {
+    const piece = queue.shift();
+    for (const direction of DIRECTIONS) {
+      if (!hasConnector(piece, direction.bit)) continue;
+      const x = piece.x + direction.dx;
+      const y = piece.y + direction.dy;
+      if (x === 4 && y === 2 && direction.bit === 2) {
+        solved = true;
+        continue;
       }
-    });
-
-    const existingSession = SessionManager.getActiveSession();
-    if (existingSession) {
-      this.enterGame(existingSession, true);
-    }
-
-    this.loginForm.addEventListener('submit', (e) => this.handleLogin(e));
-    this.logoutBtn.addEventListener('click', () => this.handleLogout());
-
-    this.audioBtn.addEventListener('click', () => {
-      const isLive = this.sound.toggle();
-      this.syncAudioUI(isLive);
-    });
-
-    this.valveSlider1.addEventListener('input', (e) => {
-      this.setValves(Number(e.target.value), this.valve2Percent);
-    });
-
-    this.valveSlider2.addEventListener('input', (e) => {
-      this.setValves(this.valve1Percent, Number(e.target.value));
-    });
-
-    document.querySelectorAll('.preset-btn[data-v1]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        this.sound.playClick(580);
-        this.setValves(Number(btn.dataset.v1), Number(btn.dataset.v2));
-      });
-    });
-
-    this.spillwayBtn.addEventListener('click', () => {
-      const nextState = !this.reservoir.spillwayOpen;
-      this.reservoir.setSpillway(nextState);
-      this.syncSpillwayUI(nextState);
-      this.sound.playClick(nextState ? 420 : 340);
-    });
-
-    this.coolingBtn.addEventListener('click', () => {
-      const isCooling = this.maintenance.toggleCooling();
-      this.syncCoolingUI(isCooling);
-      this.sound.playClick(isCooling ? 640 : 390);
-    });
-
-    this.repairBtn.addEventListener('click', () => {
-      if (this.maintenance.performOverhaul(this.reservoir)) {
-        this.sound.playClick(920);
-        this.persistCareer();
+      if (x < 0 || x >= SIZE || y < 0 || y >= SIZE) continue;
+      const neighbor = getPiece(x, y);
+      if (!neighbor || !hasConnector(neighbor, direction.opposite)) continue;
+      const gate = getGate(x, y);
+      if (gate && !gate.open) {
+        blocked = true;
+        continue;
       }
-    });
-
-    this.drillFaultBtn.addEventListener('click', () => {
-      this.faults.triggerRandomFault();
-      this.sound.playAlarmPulse();
-    });
-
-    this.clearFaultBtn.addEventListener('click', () => {
-      if (this.faults.clearFault()) {
-        this.sound.playClick(880);
+      const key = `${x},${y}`;
+      if (!reached.has(key)) {
+        reached.add(key);
+        queue.push(neighbor);
       }
-    });
-
-    const launchNext = () => {
-      const nextNum = Math.min(8, this.currentLevelCfg.level + 1);
-      const nextCfg = getLevelConfig(nextNum);
-      this.activeSession.sector = nextCfg.code;
-      SessionManager.saveSession(this.activeSession);
-      this.sound.playClick(980);
-      this.enterGame(this.activeSession, true);
-    };
-
-    this.nextLevelBtn.addEventListener('click', launchNext);
-    this.modalNextBtn.addEventListener('click', launchNext);
-    this.modalRetryBtn.addEventListener('click', () => {
-      this.sound.playClick(620);
-      this.enterGame(this.activeSession, true);
-    });
-
-    document.querySelectorAll('.feeder-card').forEach((card) => {
-      card.addEventListener('click', () => {
-        const key = card.dataset.feeder;
-        const isEnergized = this.substation.toggleFeeder(key);
-        this.sound.playClick(isEnergized ? 700 : 360);
-      });
-    });
-
-    document.querySelectorAll('.upgrade-card').forEach((card) => {
-      card.addEventListener('click', () => {
-        const upgType = card.dataset.upgrade;
-        if (this.gridEvents.purchaseUpgrade(upgType, this.reservoir)) {
-          this.sound.playClick(860);
-          this.refreshUpgradeUI();
-          this.persistCareer();
-        }
-      });
-    });
-
-    this.resetCareerBtn.addEventListener('click', () => {
-      if (!this.activeSession) return;
-      CareerStorage.clearProfile(this.activeSession.operatorId);
-      this.careerProfile = CareerStorage.loadProfile(this.activeSession.operatorId);
-      this.reservoir.reset(0);
-      this.gridEvents.reset();
-      this.refreshUpgradeUI();
-      document.getElementById('hud-rank').textContent = this.getOperatorRank(0);
-      this.sound.playClick(300);
-    });
-  }
-
-  refreshLoginCampaignUI(callsign) {
-    const profile = CareerStorage.loadProfile(callsign || 'GUEST');
-    const prevChoice = this.levelSelect.value;
-
-    document.getElementById('login-rank').textContent = this.getOperatorRank(profile.completedLevels.length);
-    document.getElementById('login-unlocked-lvl').textContent = `LVL 0${profile.unlockedLevel}/08`;
-    document.getElementById('login-career-funds').textContent = `$${profile.savedFunds.toFixed(2)}`;
-    document.getElementById('login-career-cleared').textContent = `${profile.completedLevels.length} / 8`;
-
-    this.levelSelect.innerHTML = '';
-    CAMPAIGN_LEVELS.forEach((lvl) => {
-      const opt = document.createElement('option');
-      opt.value = lvl.code;
-      const isLocked = lvl.level > profile.unlockedLevel;
-      const isDone = profile.completedLevels.includes(lvl.level);
-      opt.disabled = isLocked;
-      opt.textContent = isLocked
-        ? `[LOCKED] ${lvl.name}`
-        : isDone
-        ? `[CLEARED] ${lvl.name}`
-        : lvl.name;
-      this.levelSelect.appendChild(opt);
-    });
-
-    if (prevChoice && [...this.levelSelect.options].some((o) => o.value === prevChoice && !o.disabled)) {
-      this.levelSelect.value = prevChoice;
-    } else {
-      this.levelSelect.value = getLevelConfig(profile.unlockedLevel).code;
-    }
-    this.updateLevelBriefing();
-  }
-
-  updateLevelBriefing() {
-    const cfg = getLevelConfig(this.levelSelect.value);
-    document.getElementById('level-briefing-box').textContent =
-      `GOAL: $${cfg.goalRevenue} & ${cfg.goalMwh.toFixed(2)} MWh (${Math.floor(cfg.timeLimitSec / 60)}m) — ${cfg.briefing}`;
-  }
-
-  persistCareer() {
-    if (!this.activeSession || !this.careerProfile) return;
-    this.careerProfile.savedFunds = this.reservoir.netRevenue;
-    this.careerProfile.upgrades = { ...this.gridEvents.upgrades };
-    CareerStorage.saveProfile(this.activeSession.operatorId, this.careerProfile);
-  }
-
-  showResultModal(isVictory, earnedVal, mwhVal, integrityVal) {
-    const card = this.resultModal.querySelector('.result-card');
-    card.classList.toggle('failed', !isVictory);
-
-    let stars = '☆ ☆ ☆';
-    if (isVictory) {
-      const timeRatio = this.levelRemainingSec / this.currentLevelCfg.timeLimitSec;
-      if (timeRatio >= 0.3 && integrityVal >= 85) stars = '★ ★ ★';
-      else if (timeRatio >= 0.1 || integrityVal >= 65) stars = '★ ★ ☆';
-      else stars = '★ ☆ ☆';
-    }
-
-    document.getElementById('modal-stars').textContent = stars;
-    document.getElementById('modal-title').textContent = isVictory
-      ? `LEVEL 0${this.currentLevelCfg.level} CLEARED!`
-      : `LEVEL 0${this.currentLevelCfg.level} TIME EXPIRED`;
-    document.getElementById('modal-subtitle').textContent = isVictory
-      ? (this.currentLevelCfg.level < 8
-          ? `Level 0${this.currentLevelCfg.level + 1} is now unlocked!`
-          : 'All 8 levels mastered! You are Chief Hydro-Grid Director.')
-      : 'Keep turbines spinning at 65% and clear faults quickly to hit both goals.';
-    document.getElementById('modal-earned').textContent = `$${earnedVal.toFixed(2)} / $${this.currentLevelCfg.goalRevenue}`;
-    document.getElementById('modal-mwh').textContent = `${mwhVal.toFixed(2)} / ${this.currentLevelCfg.goalMwh.toFixed(2)}`;
-
-    const mins = String(Math.floor(this.levelRemainingSec / 60)).padStart(2, '0');
-    const secs = String(Math.floor(this.levelRemainingSec % 60)).padStart(2, '0');
-    document.getElementById('modal-time').textContent = `${mins}:${secs}`;
-
-    this.modalNextBtn.classList.toggle('hidden', !isVictory || this.currentLevelCfg.level >= 8);
-    this.resultModal.classList.remove('hidden');
-  }
-
-  updateCoachHint(faultState, resData, boostedMw, balance) {
-    const coachEl = document.getElementById('coach-hint');
-    if (faultState.activeFault) {
-      coachEl.textContent = `EMERGENCY! Click the red "${faultState.activeFault.actionLabel}" button on the right!`;
-    } else if (this.valve1Percent === 0 && this.valve2Percent === 0) {
-      coachEl.textContent = 'Step 1: Click "BALANCED SYNC (65% / 65%)" or click the turbines on the dam!';
-    } else if (Number(resData.levelPercent) >= 88 && !resData.spillwayOpen) {
-      coachEl.textContent = 'Reservoir full! Click the Spillway on the dam to release excess water.';
-    } else if (Number(boostedMw) >= 8.0 && !this.substation.feeders.industrial) {
-      coachEl.textContent = 'Output > 8 MW! Click "SMELTER (+25% $)" in Section 2 for +25% bonus money!';
-    } else if (balance >= 90 && this.gridEvents.upgrades.spillwayLevel === 0) {
-      coachEl.textContent = 'You have $90+! Click a green upgrade card in Section 3 to boost your dam!';
-    } else {
-      coachEl.textContent = 'Turbines running smoothly! Earn $ & MWh to reach the level goal.';
     }
   }
+  return { reached, solved, blocked };
+}
 
-  syncAudioUI(isLive) {
-    this.audioBtn.classList.toggle('active', isLive);
-    this.audioBtn.setAttribute('aria-pressed', String(isLive));
-    this.audioBtn.textContent = isLive ? 'AUDIO: LIVE' : 'AUDIO: MUTED';
-  }
-
-  setValves(v1, v2) {
-    this.valve1Percent = v1;
-    this.valve2Percent = v2;
-    this.valveSlider1.value = v1;
-    this.valveSlider2.value = v2;
-    document.getElementById('valve-pct-1').textContent = v1;
-    document.getElementById('valve-pct-2').textContent = v2;
-  }
-
-  syncSpillwayUI(isOpen) {
-    this.spillwayBtn.classList.toggle('open', isOpen);
-    this.spillwayBtn.setAttribute('aria-pressed', String(isOpen));
-    this.spillwayBtn.textContent = isOpen ? 'SPILLWAY: OPEN' : 'SPILLWAY: CLOSED';
-  }
-
-  syncCoolingUI(isActive) {
-    this.coolingBtn.classList.toggle('active', isActive);
-    this.coolingBtn.setAttribute('aria-pressed', String(isActive));
-    this.coolingBtn.textContent = isActive ? 'COOLING: ON' : 'COOLING: OFF';
-  }
-
-  syncFaultUI(activeFault) {
-    const bar = document.getElementById('fault-bar');
-    const badge = document.getElementById('fault-badge');
-
-    if (activeFault) {
-      bar.classList.add('fault-active');
-      badge.className = 'fault-badge trip';
-      badge.textContent = `FAULT: ${activeFault.title}`;
-      this.clearFaultBtn.textContent = activeFault.actionLabel;
-      this.clearFaultBtn.classList.remove('hidden');
-    } else {
-      bar.classList.remove('fault-active');
-      badge.className = 'fault-badge ok';
-      badge.textContent = 'SYSTEMS OK';
-      this.clearFaultBtn.classList.add('hidden');
+function wetConnectors(piece, reached) {
+  if (!reached.has(`${piece.x},${piece.y}`)) return 0;
+  let mask = 0;
+  for (const direction of DIRECTIONS) {
+    if (!hasConnector(piece, direction.bit)) continue;
+    const x = piece.x + direction.dx;
+    const y = piece.y + direction.dy;
+    if (piece.x === 0 && piece.y === 2 && direction.bit === 8) mask |= direction.bit;
+    else if (x === 4 && y === 2 && direction.bit === 2) mask |= direction.bit;
+    else {
+      const neighbor = getPiece(x, y);
+      const gate = getGate(x, y);
+      if (neighbor && hasConnector(neighbor, direction.opposite) && (!gate || gate.open)) mask |= direction.bit;
     }
   }
+  return mask;
+}
 
-  syncSubstationUI(subState) {
-    document.getElementById('val-bus-kv').textContent = subState.busKv;
-    document.getElementById('substation-status').textContent = subState.routeStatus;
-
-    ['municipal', 'residential', 'industrial'].forEach((key) => {
-      const isOn = subState.feeders[key];
-      const card = document.querySelector(`.feeder-card[data-feeder="${key}"]`);
-      const pill = document.getElementById(`state-${key}`);
-      const loadEl = document.getElementById(`load-${key}`);
-
-      card.classList.toggle('active', isOn);
-      card.setAttribute('aria-pressed', String(isOn));
-      pill.textContent = isOn ? 'ON' : 'OFF';
-      pill.className = `feeder-pill ${isOn ? 'on' : 'off'}`;
-      loadEl.textContent = isOn ? subState.perFeederMw : '0.00';
-    });
+function updateRoute() {
+  const flow = getReachable();
+  const routeState = ui.routeLight;
+  routeState.classList.toggle('active', flow.reached.size > 0);
+  if (flow.solved) {
+    ui.routeStatus.textContent = 'FLOW CONNECTED';
+    ui.routeMessage.textContent = 'A clear run from the spring to the drain.';
+    document.querySelectorAll('.route-diagram i').forEach(line => line.classList.add('lit'));
+    return;
   }
-
-  refreshUpgradeUI() {
-    const balance = this.reservoir.getAvailableBalance();
-    ['runnerLevel', 'governorLevel', 'spillwayLevel'].forEach((type) => {
-      const lvl = this.gridEvents.upgrades[type];
-      const cost = this.gridEvents.getUpgradeCost(type);
-      const btn = document.querySelector(`.upgrade-card[data-upgrade="${type}"]`);
-      document.getElementById(`lvl-${type}`).textContent = `LV ${lvl}/3`;
-
-      if (lvl >= 3) {
-        document.getElementById(`cost-${type}`).textContent = 'MAXED';
-        btn.disabled = true;
-      } else {
-        document.getElementById(`cost-${type}`).textContent = `COST: $${cost}`;
-        btn.disabled = balance < cost;
-      }
-    });
-  }
-
-  async handleLogin(event) {
-    event.preventDefault();
-    this.feedbackBanner.textContent = '';
-    this.feedbackBanner.classList.remove('success');
-
-    const callsign = document.getElementById('operator-id').value;
-    const accessCode = document.getElementById('access-code').value;
-    const levelCode = this.levelSelect.value;
-
-    const result = SessionManager.validateAndCreate(callsign, accessCode, levelCode);
-
-    if (!result.valid) {
-      this.feedbackBanner.textContent = result.error;
-      return;
-    }
-
-    this.feedbackBanner.classList.add('success');
-    this.feedbackBanner.textContent = 'ACCESS GRANTED. INITIALIZING CAMPAIGN...';
-    await this.enterGame(result.session, false);
-  }
-
-  async enterGame(session, skipAnimation = false) {
-    this.activeSession = session;
-    this.careerProfile = CareerStorage.loadProfile(session.operatorId);
-    this.currentLevelCfg = getLevelConfig(session.sector);
-    this.levelRemainingSec = this.currentLevelCfg.timeLimitSec;
-    this.levelEnded = false;
-    this.rpm1 = 0;
-    this.rpm2 = 0;
-
-    this.reservoir.reset(this.careerProfile.savedFunds);
-    this.gridEvents.reset(this.careerProfile.upgrades);
-    this.maintenance.reset();
-    this.faults.reset();
-    this.shiftClock.reset();
-    this.substation.reset();
-    this.chart.reset();
-
-    this.setValves(0, 0);
-    this.syncSpillwayUI(false);
-    this.syncCoolingUI(false);
-    this.syncFaultUI(null);
-    this.refreshUpgradeUI();
-
-    this.resultModal.classList.add('hidden');
-    document.getElementById('mission-bar').classList.remove('completed');
-    document.getElementById('mission-title').textContent = `LVL 0${this.currentLevelCfg.level}`;
-    document.getElementById('hud-rank').textContent = this.getOperatorRank(this.careerProfile.completedLevels.length);
-    this.nextLevelBtn.classList.add('hidden');
-
-    if (skipAnimation) {
-      document.getElementById('hud-operator').textContent = session.operatorId;
-      document.getElementById('hud-sector').textContent = `LEVEL 0${this.currentLevelCfg.level} / 08`;
-      document.getElementById('login-screen').classList.replace('active', 'hidden');
-      document.getElementById('game-screen').classList.replace('hidden', 'active');
-    } else {
-      await this.transition.toGameView(session);
-      document.getElementById('hud-sector').textContent = `LEVEL 0${this.currentLevelCfg.level} / 08`;
-    }
-
-    this.gameLoop.start();
-  }
-
-  updateSimulation(deltaSeconds) {
-    if (!this.activeSession || this.levelEnded) return;
-
-    this.autoSaveTimer += deltaSeconds;
-    if (this.autoSaveTimer >= 5) {
-      this.autoSaveTimer = 0;
-      this.persistCareer();
-    }
-
-    this.levelRemainingSec = Math.max(0, this.levelRemainingSec - deltaSeconds);
-    const remMins = String(Math.floor(this.levelRemainingSec / 60)).padStart(2, '0');
-    const remSecs = String(Math.floor(this.levelRemainingSec % 60)).padStart(2, '0');
-    document.getElementById('hud-timer').textContent = `${remMins}:${remSecs}`;
-
-    const clock = this.shiftClock.update(deltaSeconds);
-    const isGenerating = (this.valve1Percent + this.valve2Percent) > 0;
-    const faultState = this.faults.update(isGenerating, deltaSeconds);
-    this.syncFaultUI(faultState.activeFault);
-
-    const hasWater = Number(this.reservoir.levelPercent) >= 2;
-    const canRun = hasWater && !this.maintenance.thermalTripped;
-    const effV1 = canRun ? Math.min(this.valve1Percent, faultState.unit1CapPercent) : 0;
-    const effV2 = canRun ? this.valve2Percent : 0;
-    const mults = this.gridEvents.getMultipliers();
-
-    const bank = HydroMath.calculateBankTelemetry(
-      effV1,
-      effV2,
-      this.rpm1,
-      this.rpm2,
-      this.currentLevelCfg.code,
-      deltaSeconds,
-      mults.bonusSafeRpm
-    );
-    this.rpm1 = bank.u1.rpm;
-    this.rpm2 = bank.u2.rpm;
-
-    const maint = this.maintenance.update(this.rpm1, this.rpm2, bank.anyOverspeed, deltaSeconds);
-
-    const exportedRawMw = faultState.unit2Disconnected ? bank.u1.megawatts : Number(bank.megawatts);
-    const boostedMw = (
-      exportedRawMw * mults.efficiencyMult * maint.healthEfficiency * faultState.flowMultiplier
-    ).toFixed(2);
-
-    const subState = this.substation.update(boostedMw);
-    this.syncSubstationUI(subState);
-
-    const effectiveStatus = maint.thermalTripped
-      ? 'THERMAL SCRAM'
-      : faultState.activeFault
-      ? 'FAULT INTERLOCK'
-      : bank.anyOverspeed
-      ? 'OVERSPEED'
-      : (this.rpm1 === 0 && this.rpm2 === 0)
-      ? 'STANDBY'
-      : 'ONLINE';
-
-    const dispatch = this.gridEvents.update(boostedMw, this.currentLevelCfg.code, deltaSeconds);
-    const combinedPayoutMult = dispatch.bonusRate * clock.tariffMultiplier * subState.routeMultiplier;
-
-    const resData = this.reservoir.update(
-      bank.flowRate,
-      boostedMw,
-      this.currentLevelCfg.code,
-      deltaSeconds,
-      {
-        inflowMult: mults.inflowMult,
-        bonusSpillwayFlow: mults.bonusSpillwayFlow,
-        bonusRate: combinedPayoutMult
-      }
-    );
-
-    const earnedVal = Number(resData.levelEarned);
-    const mwhVal = Number(resData.levelMwh);
-    document.getElementById('goal-rev-progress').textContent =
-      `$${Math.floor(earnedVal)} / $${this.currentLevelCfg.goalRevenue}`;
-    document.getElementById('goal-mwh-progress').textContent =
-      `${mwhVal.toFixed(2)} / ${this.currentLevelCfg.goalMwh.toFixed(2)}`;
-
-    if (earnedVal >= this.currentLevelCfg.goalRevenue && mwhVal >= this.currentLevelCfg.goalMwh) {
-      this.levelEnded = true;
-      document.getElementById('mission-bar').classList.add('completed');
-      if (!this.careerProfile.completedLevels.includes(this.currentLevelCfg.level)) {
-        this.careerProfile.completedLevels.push(this.currentLevelCfg.level);
-      }
-      if (this.currentLevelCfg.level < 8) {
-        this.careerProfile.unlockedLevel = Math.max(this.careerProfile.unlockedLevel, this.currentLevelCfg.level + 1);
-        this.nextLevelBtn.classList.remove('hidden');
-      }
-      document.getElementById('hud-rank').textContent = this.getOperatorRank(this.careerProfile.completedLevels.length);
-      this.persistCareer();
-      this.sound.playClick(1040);
-      this.showResultModal(true, earnedVal, mwhVal, Number(maint.integrityPercent));
-      return;
-    }
-
-    if (this.levelRemainingSec === 0) {
-      this.levelEnded = true;
-      this.sound.playAlarmPulse();
-      this.showResultModal(false, earnedVal, mwhVal, Number(maint.integrityPercent));
-      return;
-    }
-
-    this.updateCoachHint(faultState, resData, boostedMw, this.reservoir.getAvailableBalance());
-
-    document.getElementById('val-grid-time').textContent = clock.formattedTime;
-    document.getElementById('val-tariff').textContent = clock.periodLabel;
-    document.getElementById('val-weather').textContent = dispatch.weatherLabel;
-    document.getElementById('val-target-mw').textContent = dispatch.targetMw;
-    document.getElementById('val-contract-status').textContent = dispatch.isMatched ? '+50% MATCH' : 'STANDBY';
-
-    document.getElementById('val-mw').textContent = boostedMw;
-    document.getElementById('val-rpm1').textContent = this.rpm1;
-    document.getElementById('val-rpm2').textContent = this.rpm2;
-    document.getElementById('val-temp').textContent = maint.bearingTempC;
-    document.getElementById('val-integrity').textContent = maint.integrityPercent;
-    document.getElementById('val-psi').textContent = bank.pressurePsi;
-    document.getElementById('val-hz').textContent = bank.gridHz;
-
-    document.getElementById('val-reservoir').textContent = resData.levelPercent;
-    document.getElementById('val-inflow').textContent = resData.riverInflow;
-    document.getElementById('val-outflow').textContent = resData.totalOutflow;
-    document.getElementById('val-mwh').textContent = resData.levelMwh;
-    document.getElementById('hud-revenue').textContent = `$${resData.netRevenue}`;
-
-    const isCritical = bank.anyOverspeed || maint.thermalTripped || Boolean(faultState.activeFault);
-    const statusEl = document.getElementById('hud-status');
-    statusEl.textContent = effectiveStatus;
-    statusEl.classList.toggle('warning', isCritical);
-
-    const activeAlert = maint.thermalAlert || resData.alert;
-    const alertEl = document.getElementById('reservoir-alert');
-    if (activeAlert) {
-      alertEl.textContent = activeAlert;
-      alertEl.classList.remove('hidden');
-    } else {
-      alertEl.classList.add('hidden');
-    }
-
-    document.getElementById('bar-mw').style.width = `${Math.min(100, (Number(boostedMw) / 65) * 100)}%`;
-    const peakRatio = Math.max(this.rpm1 / bank.u1.safeCeiling, this.rpm2 / bank.u2.safeCeiling);
-    const rpmBar = document.getElementById('bar-rpm');
-    rpmBar.style.width = `${Math.min(100, peakRatio * 100)}%`;
-    rpmBar.classList.toggle('danger', bank.anyOverspeed);
-
-    const tempBar = document.getElementById('bar-temp');
-    tempBar.style.width = `${Math.min(100, (Number(maint.bearingTempC) / 120) * 100)}%`;
-    tempBar.classList.toggle('danger', Number(maint.bearingTempC) >= 95);
-
-    document.getElementById('bar-hz').style.width = `${Math.min(100, (Number(bank.gridHz) / 65) * 100)}%`;
-    document.getElementById('bar-mwh').style.width = `${Math.min(100, (mwhVal / this.currentLevelCfg.goalMwh) * 100)}%`;
-
-    const balance = this.reservoir.getAvailableBalance();
-    this.repairBtn.textContent = `REPAIR ($${maint.repairCost})`;
-    this.repairBtn.disabled = (Number(maint.wearPercent) < 5 && !maint.thermalTripped) || balance < maint.repairCost;
-
-    this.refreshUpgradeUI();
-    this.chart.record(boostedMw, dispatch.targetMw, deltaSeconds);
-
-    this.sound.update({
-      rpm1: this.rpm1,
-      rpm2: this.rpm2,
-      totalOutflow: Number(resData.totalOutflow),
-      spillwayOpen: resData.spillwayOpen,
-      hasAlert: isCritical || Boolean(activeAlert)
-    }, deltaSeconds);
-
-    this.renderer.render({
-      levelPercent: Number(resData.levelPercent),
-      valve1: effV1,
-      valve2: effV2,
-      rpm1: this.rpm1,
-      rpm2: this.rpm2,
-      over1: bank.u1.isOverspeed,
-      over2: bank.u2.isOverspeed,
-      spillwayOpen: resData.spillwayOpen,
-      daylight: clock.daylight
-    }, deltaSeconds);
-  }
-
-  handleLogout() {
-    this.persistCareer();
-    const lastId = this.activeSession?.operatorId || '';
-    this.gameLoop.stop();
-    this.sound.stopAll();
-    this.syncAudioUI(false);
-    SessionManager.clearSession();
-    this.activeSession = null;
-    this.loginForm.reset();
-    this.refreshLoginCampaignUI(lastId);
-    this.feedbackBanner.textContent = '';
-    this.transition.toLoginView();
+  document.querySelectorAll('.route-diagram i').forEach((line, index) => {
+    line.classList.toggle('lit', index < Math.min(3, Math.floor(flow.reached.size / 2)));
+  });
+  if (flow.blocked) {
+    ui.routeStatus.textContent = 'GATE BLOCKING FLOW';
+    ui.routeMessage.textContent = 'A sluice is in the way. Open the matching switch.';
+  } else if (flow.reached.size) {
+    ui.routeStatus.textContent = 'FLOW IN PROGRESS';
+    ui.routeMessage.textContent = 'Good start. Keep turning the next pipe in the route.';
+  } else {
+    ui.routeStatus.textContent = 'NO FLOW YET';
+    ui.routeMessage.textContent = 'Connect each turn. Water will find its way through.';
   }
 }
 
-window.addEventListener('DOMContentLoaded', () => new HydroApp());
+function updateHud() {
+  ui.score.textContent = String(score).padStart(6, '0');
+  const minutes = Math.floor(secondsLeft / 60);
+  const seconds = secondsLeft % 60;
+  ui.timer.textContent = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+  ui.timerStat.classList.toggle('urgent', secondsLeft <= 20);
+  if (reserve === null) {
+    ui.reserveCount.textContent = '∞';
+    ui.reserveUnit.textContent = 'UNLIMITED';
+    ui.reserveFill.style.width = '100%';
+    ui.reserveNote.textContent = 'Take your time. Rotate the pipes to guide the current.';
+  } else {
+    ui.reserveCount.textContent = String(reserve).padStart(2, '0');
+    ui.reserveUnit.textContent = 'DROPS LEFT';
+    ui.reserveFill.style.width = `${Math.max(0, reserve / level.reserve * 100)}%`;
+    ui.reserveFill.classList.toggle('low', reserve <= 4);
+    ui.reserveNote.textContent = reserve <= 4 ? 'Careful — only a few drops remain.' : 'Turns and sluice switches spend your reserve.';
+  }
+}
+
+function syncSwitchButtons() {
+  ui.switchButtons.forEach((button, index) => {
+    const gate = gates[index];
+    if (!gate) return;
+    const open = gate.open;
+    button.classList.toggle('open', open);
+    button.setAttribute('aria-pressed', String(open));
+    button.querySelector('.switch-status').textContent = open ? 'OPEN' : 'CLOSED';
+    button.disabled = open || gameState !== 'playing' || (reserve !== null && reserve < 2);
+  });
+}
+
+function setHint() {
+  if (levelNumber === 1) {
+    const firstUnturned = pieces.find(piece => piece.route && piece.rotation !== piece.target);
+    ui.hint.textContent = firstUnturned
+      ? `Turn the ${firstUnturned.type} pipe at ${firstUnturned.x + 1},${firstUnturned.y + 1}.`
+      : 'Route ready — send the water!';
+  } else {
+    const closedGate = gates.find(gate => !gate.open);
+    const firstUnturned = pieces.find(piece => piece.route && piece.rotation !== piece.target);
+    ui.hint.textContent = closedGate
+      ? `Open ${closedGate.name.toLowerCase()} with its switch.`
+      : firstUnturned
+        ? `Route the ${firstUnturned.type} at ${firstUnturned.x + 1},${firstUnturned.y + 1}.`
+        : 'Route ready — send the water!';
+  }
+}
+
+function rotatePiece(piece) {
+  if (gameState !== 'playing' || !piece) return;
+  if (reserve !== null && reserve < 1) {
+    finishLevel(false, 'Your water reserve ran dry before the route was complete.');
+    return;
+  }
+  piece.rotation = (piece.rotation + 1) % 4;
+  selectedPiece = piece;
+  if (reserve !== null) reserve -= 1;
+  updateRoute();
+  updateHud();
+  setHint();
+  drawBoard();
+  const flow = getReachable();
+  if (flow.solved) finishLevel(true);
+  else if (reserve === 0) finishLevel(false, 'Your last drop is gone. Restart and plan each turn carefully.');
+}
+
+function toggleGate(index) {
+  const gate = gates[index];
+  if (!gate || gate.open || gameState !== 'playing') return;
+  if (reserve !== null && reserve < 2) {
+    ui.routeMessage.textContent = 'Not enough drops to open this sluice.';
+    return;
+  }
+  if (reserve !== null) reserve -= 2;
+  gate.open = true;
+  syncSwitchButtons();
+  updateHud();
+  updateRoute();
+  setHint();
+  drawBoard();
+  const flow = getReachable();
+  if (flow.solved) finishLevel(true);
+  else if (reserve === 0) finishLevel(false, 'Your last drop is gone. Restart and plan each turn carefully.');
+}
+
+function finishLevel(won, message = '') {
+  if (gameState !== 'playing') return;
+  gameState = won ? 'won' : 'lost';
+  lastReward = won ? 1000 + secondsLeft * 5 + (reserve === null ? 0 : reserve * 25) : 0;
+  if (won) score += lastReward;
+  ui.resultArt.classList.toggle('failed', !won);
+  ui.resultArt.querySelector('span').textContent = won ? '≈' : '×';
+  ui.resultEyebrow.textContent = won ? (levelNumber === 2 ? 'CAMPAIGN COMPLETE' : 'LEVEL COMPLETE') : 'FLOW LOST';
+  ui.resultTitle.textContent = won ? (levelNumber === 2 ? 'You made it flow.' : 'A perfect flow.') : 'The water ran dry.';
+  ui.resultCopy.textContent = won ? 'You connected the spring to the outlet.' : message || 'Time ran out before the route was complete.';
+  ui.resultScore.textContent = won ? `+${String(lastReward).padStart(4, '0')}` : 'NO SCORE';
+  ui.resultRestart.textContent = won ? 'PLAY AGAIN' : 'TRY AGAIN';
+  ui.resultNext.innerHTML = levelNumber === 2 ? 'PLAY AGAIN <span>↻</span>' : 'NEXT LEVEL <span>→</span>';
+  ui.resultNext.classList.toggle('hidden', !won);
+  ui.resultNext.dataset.action = levelNumber === 2 ? 'again' : 'next';
+  syncSwitchButtons();
+  updateHud();
+  updateRoute();
+  drawBoard();
+  ui.overlay.classList.remove('hidden');
+  ui.resultRestart.focus();
+}
+
+function drawBoard() {
+  if (!ctx) return;
+  const rect = canvas.getBoundingClientRect();
+  if (!rect.width || !rect.height) return;
+  const ratio = window.devicePixelRatio || 1;
+  canvas.width = Math.round(rect.width * ratio);
+  canvas.height = Math.round(rect.height * ratio);
+  ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+  const width = rect.width;
+  const height = rect.height;
+  const cellSize = Math.min((width - 72) / SIZE, (height - 28) / SIZE);
+  const boardWidth = cellSize * SIZE;
+  const left = Math.round((width - boardWidth) / 2);
+  const top = Math.round((height - boardWidth) / 2);
+  boardGeometry = { left, top, cellSize };
+  ctx.clearRect(0, 0, width, height);
+
+  for (let y = 0; y < SIZE; y += 1) {
+    for (let x = 0; x < SIZE; x += 1) {
+      if (x === 4 && y === 2) continue;
+      const px = left + x * cellSize;
+      const py = top + y * cellSize;
+      ctx.beginPath();
+      ctx.roundRect(px + 3, py + 3, cellSize - 6, cellSize - 6, Math.max(7, cellSize * .13));
+      ctx.fillStyle = 'rgba(23, 55, 61, .28)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(94, 139, 128, .10)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+  }
+
+  drawTerminal(-1, 2, 'source');
+  drawTerminal(4, 2, 'drain');
+  const flow = getReachable();
+  const hintPiece = gameState === 'playing' ? pieces.find(piece => piece.route && piece.rotation !== piece.target) : null;
+  pieces.forEach(piece => drawPiece(piece, flow.reached, hintPiece));
+}
+
+function drawTerminal(x, y, kind) {
+  const { left, top, cellSize } = boardGeometry;
+  const centerY = top + (y + .5) * cellSize;
+  const terminalX = kind === 'source' ? left - 4 : left + (x + .5) * cellSize;
+  const inner = kind === 'source' ? left + 14 : terminalX - cellSize * .55;
+  ctx.beginPath();
+  ctx.moveTo(terminalX, centerY);
+  ctx.lineTo(inner, centerY);
+  ctx.strokeStyle = kind === 'source' ? '#51d9d4' : '#f2d579';
+  ctx.lineWidth = 4;
+  ctx.lineCap = 'round';
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(terminalX, centerY, Math.max(4, cellSize * .075), 0, Math.PI * 2);
+  ctx.fillStyle = kind === 'source' ? 'rgba(81, 217, 212, .20)' : 'rgba(242, 213, 121, .16)';
+  ctx.fill();
+  ctx.strokeStyle = kind === 'source' ? '#51d9d4' : '#f2d579';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+}
+
+function drawPiece(piece, reached, hintPiece) {
+  const { left, top, cellSize } = boardGeometry;
+  const cx = left + (piece.x + .5) * cellSize;
+  const cy = top + (piece.y + .5) * cellSize;
+  const size = cellSize * .7;
+  const gate = getGate(piece.x, piece.y);
+  const wet = wetConnectors(piece, reached);
+  const isSelected = selectedPiece === piece || (pointerCell && pointerCell.x === piece.x && pointerCell.y === piece.y);
+  const isHint = piece === hintPiece;
+
+  if (isHint && gameState === 'playing') {
+    ctx.beginPath();
+    ctx.arc(cx, cy, cellSize * .46, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(242, 213, 121, ${.06 + Math.sin(animationFrame / 11) * .025})`;
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(242, 213, 121, .43)';
+    ctx.setLineDash([3, 5]);
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  ctx.beginPath();
+  ctx.roundRect(cx - size / 2, cy - size / 2, size, size, Math.max(8, cellSize * .16));
+  ctx.fillStyle = isSelected ? '#24494a' : '#17353b';
+  ctx.fill();
+  ctx.strokeStyle = isSelected ? '#7ec8a9' : '#426b65';
+  ctx.lineWidth = isSelected ? 1.5 : 1;
+  ctx.stroke();
+
+  const mask = connections(piece);
+  for (const direction of DIRECTIONS) {
+    if (!(mask & direction.bit)) continue;
+    const endX = cx + direction.dx * cellSize * .37;
+    const endY = cy + direction.dy * cellSize * .37;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(endX, endY);
+    ctx.strokeStyle = '#0a2026';
+    ctx.lineWidth = cellSize * .21;
+    ctx.lineCap = 'round';
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(endX, endY);
+    ctx.strokeStyle = '#668b7d';
+    ctx.lineWidth = cellSize * .115;
+    ctx.lineCap = 'round';
+    ctx.stroke();
+    if (wet & direction.bit) {
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(endX, endY);
+      ctx.strokeStyle = '#51d9d4';
+      ctx.lineWidth = cellSize * .045;
+      ctx.shadowColor = '#51d9d4';
+      ctx.shadowBlur = 8;
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+    }
+  }
+
+  ctx.beginPath();
+  ctx.arc(cx, cy, cellSize * .075, 0, Math.PI * 2);
+  ctx.fillStyle = '#729a89';
+  ctx.fill();
+
+  if (gate) {
+    const badgeX = cx + cellSize * .29;
+    const badgeY = cy - cellSize * .29;
+    ctx.beginPath();
+    ctx.arc(badgeX, badgeY, cellSize * .12, 0, Math.PI * 2);
+    ctx.fillStyle = gate.open ? '#a1e9c5' : '#d6a960';
+    ctx.fill();
+    ctx.fillStyle = '#0a1a1e';
+    ctx.font = `600 ${Math.max(7, cellSize * .09)}px "DM Mono", monospace`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(gates.indexOf(gate) === 0 ? 'A' : 'B', badgeX, badgeY);
+    if (!gate.open) {
+      ctx.strokeStyle = '#e2ba6c';
+      ctx.lineWidth = Math.max(2, cellSize * .035);
+      ctx.beginPath();
+      ctx.moveTo(cx - cellSize * .13, cy - cellSize * .13);
+      ctx.lineTo(cx + cellSize * .13, cy + cellSize * .13);
+      ctx.moveTo(cx + cellSize * .13, cy - cellSize * .13);
+      ctx.lineTo(cx - cellSize * .13, cy + cellSize * .13);
+      ctx.stroke();
+    }
+  }
+}
+
+function onCanvasClick(event) {
+  if (gameState !== 'playing' || !boardGeometry) return;
+  const rect = canvas.getBoundingClientRect();
+  const x = Math.floor((event.clientX - rect.left - boardGeometry.left) / boardGeometry.cellSize);
+  const y = Math.floor((event.clientY - rect.top - boardGeometry.top) / boardGeometry.cellSize);
+  const piece = getPiece(x, y);
+  if (!piece) return;
+  selectedPiece = piece;
+  rotatePiece(piece);
+}
+
+function restartLevel() {
+  startLevel(levelNumber);
+}
+
+function showGame() {
+  ui.briefingScreen.classList.add('hidden');
+  ui.gameShell.classList.remove('hidden');
+  ui.operatorDisplay.textContent = operatorName;
+  startLevel(1);
+  canvas.focus();
+}
+
+function tick() {
+  if (gameState !== 'playing') return;
+  secondsLeft = Math.max(0, secondsLeft - 1);
+  updateHud();
+  if (secondsLeft === 0) finishLevel(false);
+}
+
+canvas.addEventListener('click', onCanvasClick);
+canvas.addEventListener('pointermove', event => {
+  if (!boardGeometry) return;
+  const rect = canvas.getBoundingClientRect();
+  const x = Math.floor((event.clientX - rect.left - boardGeometry.left) / boardGeometry.cellSize);
+  const y = Math.floor((event.clientY - rect.top - boardGeometry.top) / boardGeometry.cellSize);
+  const next = getPiece(x, y);
+  if (pointerCell?.piece !== next) {
+    pointerCell = next ? { x, y, piece: next } : null;
+    drawBoard();
+  }
+});
+canvas.addEventListener('pointerleave', () => {
+  if (pointerCell) {
+    pointerCell = null;
+    drawBoard();
+  }
+});
+ui.switchButtons.forEach((button, index) => button.addEventListener('click', () => toggleGate(index)));
+ui.loginForm.addEventListener('submit', event => {
+  event.preventDefault();
+  const enteredName = ui.operatorName.value.trim();
+  const enteredKey = ui.accessCode.value.trim();
+  if (enteredName.length < 3 || enteredKey.length < 4) {
+    ui.loginFeedback.textContent = 'Enter a callsign with 3+ characters and an access key with 4+ characters.';
+    return;
+  }
+  operatorName = enteredName.toUpperCase();
+  ui.briefingOperator.textContent = operatorName;
+  ui.loginFeedback.textContent = '';
+  ui.loginScreen.classList.add('hidden');
+  ui.briefingScreen.classList.remove('hidden');
+});
+ui.backToLogin.addEventListener('click', () => {
+  ui.briefingScreen.classList.add('hidden');
+  ui.loginScreen.classList.remove('hidden');
+  ui.accessCode.value = '';
+});
+ui.beginGame.addEventListener('click', showGame);
+ui.rotateControl.addEventListener('click', () => {
+  const piece = selectedPiece || pieces.find(item => item.route && item.rotation !== item.target) || pieces.find(item => item.route);
+  rotatePiece(piece);
+});
+ui.restartControl.addEventListener('click', restartLevel);
+document.getElementById('restart-button').addEventListener('click', restartLevel);
+ui.resultRestart.addEventListener('click', restartLevel);
+ui.resultNext.addEventListener('click', () => {
+  if (ui.resultNext.dataset.action === 'next') startLevel(2);
+  else startLevel(1);
+});
+document.addEventListener('keydown', event => {
+  const target = event.target;
+  if (/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)) return;
+  const isInteractiveTarget = Boolean(target.closest('button, a'));
+  const key = event.key.toLowerCase();
+  if (key === 'r' && ['playing', 'won', 'lost'].includes(gameState)) {
+    event.preventDefault();
+    restartLevel();
+  } else if (key === '1' && gameState === 'playing') {
+    toggleGate(0);
+  } else if (key === '2' && gameState === 'playing') {
+    toggleGate(1);
+  } else if (event.key === ' ' && gameState === 'playing' && !isInteractiveTarget) {
+    event.preventDefault();
+    const piece = selectedPiece || pieces.find(item => item.route && item.rotation !== item.target) || pieces.find(item => item.route);
+    rotatePiece(piece);
+  }
+});
+window.addEventListener('resize', drawBoard);
+window.setInterval(tick, 1000);
+window.setInterval(() => {
+  animationFrame += 1;
+  if (gameState === 'playing') drawBoard();
+}, 90);

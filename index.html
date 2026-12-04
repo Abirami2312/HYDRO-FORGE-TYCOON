@@ -1,324 +1,231 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>HYDRO-FORGE TYCOON // v5.0 Final Release</title>
-  <link rel="stylesheet" href="css/theme.css" />
-  <link rel="stylesheet" href="css/login.css" />
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#07131c" />
+  <title>Water Pipes — Hydro Forge</title>
   <link rel="stylesheet" href="css/game.css" />
 </head>
 <body>
-  <!-- OPERATOR LOGIN + 8-LEVEL CAMPAIGN SELECTOR -->
-  <main id="login-screen" class="screen active" aria-label="Operator Authentication">
-    <div class="water-bg-overlay"></div>
-    
-    <section class="control-chassis">
-      <div class="rivet top-left"></div>
-      <div class="rivet top-right"></div>
-      <div class="rivet bottom-left"></div>
-      <div class="rivet bottom-right"></div>
-
-      <header class="terminal-header">
-        <div class="status-beacon"></div>
-        <div>
-          <h1>HYDRO-FORGE OS <span class="version">v5.0 FINAL</span></h1>
-          <p class="subtitle">8-LEVEL HYDROELECTRIC TYCOON SIMULATION</p>
+  <main id="app">
+    <section id="login-screen" class="onboarding-screen login-screen" aria-labelledby="login-title">
+      <div class="onboarding-shell">
+        <header class="onboarding-topbar">
+          <a class="brand" href="#" aria-label="Water Pipes home">
+            <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="brand-copy"><strong>WATER<span> / </span>PIPES</strong><small>HYDRO FORGE ARCADE</small></span>
+          </a>
+          <span class="onboarding-tag"><span class="live-dot"></span> PUZZLE G0007</span>
+        </header>
+        <div class="login-layout">
+          <section class="login-story">
+            <span class="eyebrow"><span class="live-dot"></span> A TWO-LEVEL WATER PUZZLE</span>
+            <h1 id="login-title">Every drop<br />finds a way.</h1>
+            <p>Rotate the pipes. Open the sluices. Guide the spring all the way home.</p>
+            <div class="login-art" aria-hidden="true">
+              <span class="art-label art-spring">SPRING</span>
+              <span class="art-label art-outlet">OUTLET</span>
+              <div class="art-pipe art-pipe-one"><i></i></div>
+              <div class="art-pipe art-pipe-two"><i></i></div>
+              <div class="art-pipe art-pipe-three"><i></i></div>
+              <span class="art-water-drop">≈</span>
+              <span class="art-spark art-spark-one">✳</span>
+              <span class="art-spark art-spark-two">·</span>
+            </div>
+            <div class="login-facts">
+              <span><strong>02</strong> HANDMADE LEVELS</span>
+              <span><strong>01</strong> CONNECTED WATER ROUTE</span>
+              <span><strong>∞</strong> WAYS TO TURN</span>
+            </div>
+          </section>
+          <section class="login-card">
+            <span class="card-eyebrow">LOCAL OPERATOR ACCESS</span>
+            <h2>Sign in to play</h2>
+            <p class="login-intro">Create a local game profile. No online account is needed.</p>
+            <form id="login-form" class="login-form">
+              <label for="operator-name">OPERATOR CALLSIGN</label>
+              <input id="operator-name" name="operator" type="text" minlength="3" maxlength="18" placeholder="e.g. RIVERFOX" autocomplete="nickname" required />
+              <label for="access-code">ACCESS KEY</label>
+              <input id="access-code" name="accessCode" type="password" minlength="4" maxlength="12" placeholder="4 or more characters" autocomplete="off" required />
+              <span class="field-hint">Any 4+ character key works for this offline game.</span>
+              <p id="login-feedback" class="form-feedback" role="alert" aria-live="polite"></p>
+              <button class="primary-button login-submit" type="submit">ENTER THE ARCADE <span>→</span></button>
+            </form>
+            <div class="local-notice"><span>◈</span> PROFILE STAYS IN THIS SESSION</div>
+          </section>
         </div>
-      </header>
-
-      <div class="pressure-gauge-bar">
-        <span>RANK: <strong id="login-rank">JUNIOR ENGINEER</strong></span>
-        <span>UNLOCKED: <strong id="login-unlocked-lvl">LVL 01/08</strong></span>
+        <footer class="onboarding-footer"><span>HYDRO FORGE / FIELD PUZZLES</span><span>NO DOWNLOAD · NO ACCOUNT</span></footer>
       </div>
-
-      <div class="career-preview-box">
-        <span>CAREER FUNDS: <strong id="login-career-funds">$0.00</strong></span>
-        <span>CLEARED: <strong id="login-career-cleared">0 / 8</strong></span>
-      </div>
-
-      <form id="login-form" novalidate>
-        <div class="input-group">
-          <label for="operator-id">OPERATOR CALLSIGN</label>
-          <input type="text" id="operator-id" name="operatorId" placeholder="e.g., ABI123" autocomplete="off" maxlength="16" required />
-        </div>
-
-        <div class="input-group">
-          <label for="access-code">SECURITY CLEARANCE KEY</label>
-          <input type="password" id="access-code" name="accessCode" placeholder="••••" maxlength="12" required />
-          <small class="hint">Standard Shift Key: <code>HYDRO</code> or 4+ characters</small>
-        </div>
-
-        <div class="input-group">
-          <label for="sector-select">SELECT CAMPAIGN LEVEL (1–8)</label>
-          <select id="sector-select" name="sector"></select>
-          <div id="level-briefing-box" class="level-briefing-box"></div>
-        </div>
-
-        <div id="auth-feedback" class="feedback-banner" role="alert" aria-live="polite"></div>
-
-        <button type="submit" id="engage-btn" class="industrial-btn">
-          <span class="btn-led"></span>
-          LAUNCH CAMPAIGN LEVEL
-        </button>
-      </form>
     </section>
-  </main>
 
-  <!-- TRANSITION OVERLAY -->
-  <div id="boot-overlay" class="boot-overlay hidden">
-    <div class="boot-terminal">
-      <p id="boot-log">ESTABLISHING TELEMETRY LINK...</p>
-      <div class="progress-track"><div id="boot-bar" class="progress-fill"></div></div>
-    </div>
-  </div>
+    <section id="briefing-screen" class="onboarding-screen briefing-screen hidden" aria-labelledby="briefing-title">
+      <div class="onboarding-shell briefing-shell">
+        <header class="onboarding-topbar">
+          <a class="brand" href="#" aria-label="Water Pipes home">
+            <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="brand-copy"><strong>WATER<span> / </span>PIPES</strong><small>HYDRO FORGE ARCADE</small></span>
+          </a>
+          <span class="welcome-tag">OPERATOR <strong id="briefing-operator">---</strong></span>
+        </header>
+        <div class="briefing-heading">
+          <span class="eyebrow"><span class="live-dot"></span> BEFORE YOU DIVE IN</span>
+          <h1 id="briefing-title">How to play</h1>
+          <p>Build one unbroken route from the spring on the left to the drain on the right.</p>
+        </div>
+        <div class="instruction-grid">
+          <section class="instruction-card steps-card">
+            <span class="card-eyebrow">THE FLOW · 4 STEPS</span>
+            <ol class="instruction-steps">
+              <li><span>01</span><div><strong>Read the board</strong><p>Each tile is a pipe. Its open ends show where water can travel.</p></div></li>
+              <li><span>02</span><div><strong>Turn the pieces</strong><p>Click a pipe to rotate it clockwise. Match each open end to the next pipe.</p></div></li>
+              <li><span>03</span><div><strong>Mind the gates</strong><p>In Level 2, open both sluices. Every turn and switch spends water drops.</p></div></li>
+              <li><span>04</span><div><strong>Reach the drain</strong><p>Connect the spring to the drain before the timer or water reserve runs out.</p></div></li>
+            </ol>
+          </section>
+          <section class="instruction-card levels-card">
+            <span class="card-eyebrow">YOUR TWO FLOW TRIALS</span>
+            <article class="level-brief-card">
+              <span class="level-number">01</span>
+              <div><strong>Starter Run</strong><p>180 seconds · Unlimited turns</p><small>Learn the pipe shapes and make your first connection.</small></div>
+            </article>
+            <article class="level-brief-card level-brief-second">
+              <span class="level-number">02</span>
+              <div><strong>The Reed Marsh</strong><p>150 seconds · 12 water drops</p><small>Open Gate A and B (2 drops each). Every pipe rotation costs 1 drop.</small></div>
+            </article>
+            <div class="win-rule"><span>✳</span><p><strong>Win:</strong> water reaches the drain.<br /><strong>Lose:</strong> time or drops reach zero.</p></div>
+          </section>
+          <section class="instruction-card controls-brief">
+            <span class="card-eyebrow">KEYS &amp; BUTTONS</span>
+            <div class="instruction-controls">
+              <div><span class="control-action-label">Rotate selected pipe</span><span class="control-keys"><kbd>CLICK TILE</kbd><b>or</b><kbd>SPACE</kbd></span></div>
+              <div><span class="control-action-label">Open North Sluice</span><span class="control-keys"><kbd>1</kbd><b>or</b><kbd>GATE A</kbd></span></div>
+              <div><span class="control-action-label">Open Reed Gate</span><span class="control-keys"><kbd>2</kbd><b>or</b><kbd>GATE B</kbd></span></div>
+              <div><span class="control-action-label">Restart current level</span><span class="control-keys"><kbd>R</kbd><b>or</b><kbd>RESTART</kbd></span></div>
+            </div>
+          </section>
+        </div>
+        <footer class="briefing-actions">
+          <button type="button" class="secondary-button" id="back-to-login">← CHANGE OPERATOR</button>
+          <button type="button" class="primary-button" id="begin-game">START LEVEL 01 <span>→</span></button>
+        </footer>
+      </div>
+    </section>
 
-  <!-- END-OF-LEVEL VICTORY / FAILURE MODAL -->
-  <div id="result-modal" class="result-modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
-    <div class="result-card">
-      <div id="modal-stars" class="modal-stars">★ ★ ★</div>
-      <h2 id="modal-title">LEVEL 01 CLEARED!</h2>
-      <p id="modal-subtitle">Target revenue and energy export achieved ahead of schedule.</p>
-      <div class="modal-stats">
-        <div><span>LEVEL EARNED</span><strong id="modal-earned">$0.00</strong></div>
-        <div><span>ENERGY EXPORTED</span><strong id="modal-mwh">0.00 MWh</strong></div>
-        <div><span>TIME LEFT</span><strong id="modal-time">00:00</strong></div>
+    <section id="game-shell" class="game-shell hidden" aria-label="Water Pipes game">
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="Water Pipes home">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span class="brand-copy"><strong>WATER<span> / </span>PIPES</strong><small>HYDRO FORGE ARCADE</small></span>
+      </a>
+      <div class="level-track" aria-label="Campaign progress">
+        <span class="track-label">FLOW TRIALS</span>
+        <span class="track-node active" id="level-node-1">01</span>
+        <span class="track-line"></span>
+        <span class="track-node" id="level-node-2">02</span>
       </div>
-      <div class="modal-buttons">
-        <button type="button" id="modal-retry-btn" class="preset-btn">REPLAY LEVEL</button>
-        <button type="button" id="modal-next-btn" class="next-level-btn">NEXT LEVEL &rarr;</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- COMPACT 1-SCREEN COCKPIT GAME VIEW -->
-  <main id="game-screen" class="screen hidden" aria-label="Dam Control Room">
-    <header class="hud-top-bar">
-      <div class="hud-badge">
-        <span class="label">OP:</span>
-        <span id="hud-operator" class="value">---</span>
-      </div>
-      <div class="hud-badge">
-        <span class="label">RANK:</span>
-        <span id="hud-rank" class="value">ENGINEER</span>
-      </div>
-      <div class="hud-badge">
-        <span class="label">STAGE:</span>
-        <span id="hud-sector" class="value">LEVEL 01</span>
-      </div>
-      <div class="hud-badge">
-        <span class="label">TIMER:</span>
-        <span id="hud-timer" class="value">03:00</span>
-      </div>
-      <div class="hud-badge">
-        <span class="label">FUNDS:</span>
-        <span id="hud-revenue" class="value revenue-val">$0.00</span>
-      </div>
-      <div class="hud-badge">
-        <span class="label">STATUS:</span>
-        <span id="hud-status" class="value status-pill">STANDBY</span>
-      </div>
-      <div class="hud-actions">
-        <button type="button" id="audio-btn" class="audio-btn" aria-pressed="false">AUDIO: MUTED</button>
-        <button type="button" id="logout-btn" class="industrial-btn danger-btn">EXIT</button>
+      <div class="hud">
+        <div class="hud-stat operator-stat"><span class="hud-label">OPERATOR</span><strong id="operator-display">---</strong></div>
+        <div class="hud-stat score-stat"><span class="hud-label">SCORE</span><strong id="score">000000</strong></div>
+        <div class="hud-stat timer-stat"><span class="hud-label">TIME</span><strong id="timer">03:00</strong></div>
+        <button id="restart-button" class="icon-button" type="button" aria-label="Restart level" title="Restart level (R)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.9-3M4 4v4h4M4 13a8 8 0 0 0 14.9 3M20 20v-4h-4"/></svg>
+        </button>
       </div>
     </header>
 
-    <section id="game-viewport" class="control-deck compact-deck">
-      <div id="reservoir-alert" class="alert-strip hidden" role="status"></div>
-
-      <!-- LIVE STEP-BY-STEP OPERATOR COACH + MISSION PROGRESS -->
-      <div id="mission-bar" class="mission-bar">
-        <div class="coach-box">
-          <span class="coach-tag">NEXT STEP:</span>
-          <span id="coach-hint" class="coach-text">Click "BALANCED SYNC (65% / 65%)" or click the turbines on the dam!</span>
-        </div>
-        <div class="mission-goals">
-          <span id="mission-title" class="mission-title">LVL 01</span>
-          <span>GOAL $: <strong id="goal-rev-progress">$0 / $150</strong></span>
-          <span>GOAL MWh: <strong id="goal-mwh-progress">0.00 / 1.20</strong></span>
-        </div>
-        <button type="button" id="next-level-btn" class="next-level-btn hidden">NEXT LEVEL &rarr;</button>
+    <section class="mission-strip" aria-live="polite">
+      <div class="mission-copy">
+        <span class="eyebrow"><span class="live-dot"></span><span id="level-kicker">LEVEL 01 · STARTER RUN</span></span>
+        <h1 id="level-title">Find the flow.</h1>
+        <p id="level-description">Turn each pipe until the spring reaches the outlet. One clean route is all you need.</p>
       </div>
-
-      <!-- COMBINED DISPATCH & EMERGENCY FAULT STRIP -->
-      <div id="fault-bar" class="fault-bar">
-        <div class="fault-info">
-          <span id="fault-badge" class="fault-badge ok">SYSTEMS OK</span>
-          <span id="fault-desc" class="fault-desc">Clock <strong id="val-grid-time">06:30</strong> | <strong id="val-tariff">OFF-PEAK (0.75x)</strong> | <strong id="val-weather">CLEAR</strong> | Target: <strong id="val-target-mw">8.0</strong> MW (<span id="val-contract-status">STANDBY</span>)</span>
-        </div>
-        <div class="fault-actions">
-          <button type="button" id="drill-fault-btn" class="drill-btn">TEST FAULT</button>
-          <button type="button" id="clear-fault-btn" class="clear-fault-btn hidden">CLEAR FAULT</button>
-        </div>
-      </div>
-
-      <!-- TOP COCKPIT ROW: INTERACTIVE DAM CANVAS + STRIP CHART -->
-      <div class="cockpit-main-grid">
-        <div class="schematic-panel">
-          <div class="schematic-header">
-            <span>INTERACTIVE HYDRO DAM (CLICK TURBINES OR SPILLWAY)</span>
-            <span class="schematic-tag">HEAD: <strong id="val-reservoir">65.0</strong>% | IN/OUT: <strong id="val-inflow">0</strong>/<strong id="val-outflow">0</strong> m³/s</span>
-          </div>
-          <canvas id="dam-canvas" width="760" height="165" aria-label="Interactive Dam Cross Section"></canvas>
-        </div>
-
-        <div class="schematic-panel">
-          <div class="schematic-header">
-            <span>POWER OUTPUT CHART (MW)</span>
-            <span class="chart-legend"><i class="leg-cyan"></i>MW &nbsp;<i class="leg-amber"></i>TARGET</span>
-          </div>
-          <canvas id="telemetry-chart" width="460" height="165" aria-label="Live Megawatt Output Strip Chart"></canvas>
-        </div>
-      </div>
-
-      <!-- COMPACT TELEMETRY STRIP -->
-      <div class="telemetry-grid compact-telemetry">
-        <article class="telemetry-card">
-          <span class="card-title">POWER OUTPUT</span>
-          <div class="card-readout"><span id="val-mw">0.00</span> <small>MW</small></div>
-          <div class="meter-track"><div id="bar-mw" class="meter-fill"></div></div>
-        </article>
-
-        <article class="telemetry-card">
-          <span class="card-title">TURBINE RPM</span>
-          <div class="card-readout"><span id="val-rpm1">0</span> / <span id="val-rpm2">0</span></div>
-          <div class="meter-track"><div id="bar-rpm" class="meter-fill"></div></div>
-        </article>
-
-        <article class="telemetry-card">
-          <span class="card-title">TEMP / HEALTH</span>
-          <div class="card-readout"><span id="val-temp">38.0</span>°C | <span id="val-integrity">100</span>%</div>
-          <div class="meter-track"><div id="bar-temp" class="meter-fill"></div></div>
-        </article>
-
-        <article class="telemetry-card">
-          <span class="card-title">PRESSURE / HZ</span>
-          <div class="card-readout"><span id="val-psi">0</span> PSI | <span id="val-hz">0.0</span>Hz</div>
-          <div class="meter-track"><div id="bar-hz" class="meter-fill"></div></div>
-        </article>
-
-        <article class="telemetry-card">
-          <span class="card-title">LEVEL EXPORT</span>
-          <div class="card-readout"><span id="val-mwh">0.00</span> <small>MWh</small></div>
-          <div class="meter-track"><div id="bar-mwh" class="meter-fill"></div></div>
-        </article>
-      </div>
-
-      <!-- TURBINE VALVES + AUXILIARY BUTTONS -->
-      <div class="actuator-panel compact-panel">
-        <div class="actuator-header">
-          <div>
-            <h2>1. TURBINE WATER VALVES &amp; SAFETY CONTROLS</h2>
-          </div>
-          <div class="aux-controls">
-            <button type="button" id="cooling-btn" class="cooling-btn" aria-pressed="false">COOLING: OFF</button>
-            <button type="button" id="repair-btn" class="repair-btn" disabled>REPAIR ($25)</button>
-            <button type="button" id="spillway-btn" class="spillway-btn" aria-pressed="false">SPILLWAY: CLOSED</button>
-          </div>
-        </div>
-
-        <div class="dual-valve-grid">
-          <div class="valve-box">
-            <div class="valve-box-top">
-              <label for="valve-slider-1">TURBINE #01 INTAKE</label>
-              <span class="valve-readout"><span id="valve-pct-1">0</span>%</span>
-            </div>
-            <input type="range" id="valve-slider-1" min="0" max="100" value="0" class="hydro-slider" />
-          </div>
-
-          <div class="valve-box">
-            <div class="valve-box-top">
-              <label for="valve-slider-2">TURBINE #02 INTAKE</label>
-              <span class="valve-readout"><span id="valve-pct-2">0</span>%</span>
-            </div>
-            <input type="range" id="valve-slider-2" min="0" max="100" value="0" class="hydro-slider" />
-          </div>
-        </div>
-
-        <div class="preset-buttons">
-          <button type="button" class="preset-btn" data-v1="0" data-v2="0">STOP ALL (0%)</button>
-          <button type="button" class="preset-btn" data-v1="50" data-v2="0">1 TURBINE (50%)</button>
-          <button type="button" class="preset-btn highlight-preset" data-v1="65" data-v2="65">BALANCED SYNC (65% / 65%)</button>
-          <button type="button" class="preset-btn warn" data-v1="100" data-v2="100">MAX OVERDRIVE (100%)</button>
-        </div>
-      </div>
-
-      <!-- BOTTOM SPLIT ROW: SUBSTATION FEEDERS + UPGRADE BAY -->
-      <div class="bottom-systems-grid">
-        <div class="substation-panel compact-panel">
-          <div class="substation-header">
-            <div>
-              <h2>2. GRID POWER ROUTING (<span id="val-bus-kv">0.0</span> kV)</h2>
-              <p id="substation-status">BALANCED DISTRIBUTION</p>
-            </div>
-          </div>
-
-          <div class="feeder-grid">
-            <button type="button" class="feeder-card active" data-feeder="municipal" aria-pressed="true">
-              <div class="feeder-top">
-                <strong>CITY &amp; HOSPITAL</strong>
-                <span id="state-municipal" class="feeder-pill on">ON</span>
-              </div>
-              <span class="feeder-load"><span id="load-municipal">0.00</span> MW</span>
-            </button>
-
-            <button type="button" class="feeder-card active" data-feeder="residential" aria-pressed="true">
-              <div class="feeder-top">
-                <strong>RESIDENTIAL</strong>
-                <span id="state-residential" class="feeder-pill on">ON</span>
-              </div>
-              <span class="feeder-load"><span id="load-residential">0.00</span> MW</span>
-            </button>
-
-            <button type="button" class="feeder-card" data-feeder="industrial" aria-pressed="false">
-              <div class="feeder-top">
-                <strong>SMELTER (+25% $)</strong>
-                <span id="state-industrial" class="feeder-pill off">OFF</span>
-              </div>
-              <span class="feeder-load"><span id="load-industrial">0.00</span> MW (8+ MW)</span>
-            </button>
-          </div>
-        </div>
-
-        <div class="upgrade-panel compact-panel">
-          <div class="upgrade-header">
-            <div>
-              <h2>3. HARDWARE UPGRADES (AUTO-SAVED)</h2>
-              <span>Lights up in green when you earn enough $</span>
-            </div>
-            <button type="button" id="reset-career-btn" class="drill-btn">RESET SAVE</button>
-          </div>
-          <div class="upgrade-grid">
-            <button type="button" class="upgrade-card" data-upgrade="runnerLevel">
-              <div class="upg-top">
-                <strong>BLADES (+12% MW)</strong>
-                <span id="lvl-runnerLevel" class="upg-lvl">LV 0/3</span>
-              </div>
-              <span id="cost-runnerLevel" class="upg-cost">COST: $120</span>
-            </button>
-
-            <button type="button" class="upgrade-card" data-upgrade="governorLevel">
-              <div class="upg-top">
-                <strong>GOVERNOR (+RPM)</strong>
-                <span id="lvl-governorLevel" class="upg-lvl">LV 0/3</span>
-              </div>
-              <span id="cost-governorLevel" class="upg-cost">COST: $100</span>
-            </button>
-
-            <button type="button" class="upgrade-card" data-upgrade="spillwayLevel">
-              <div class="upg-top">
-                <strong>SPILLWAY (+FLOW)</strong>
-                <span id="lvl-spillwayLevel" class="upg-lvl">LV 0/3</span>
-              </div>
-              <span id="cost-spillwayLevel" class="upg-cost">COST: $90</span>
-            </button>
-          </div>
-        </div>
+      <div class="mission-goal">
+        <span class="goal-icon" aria-hidden="true">⌁</span>
+        <div><small>YOUR OBJECTIVE</small><strong id="objective">Connect source to outlet</strong></div>
       </div>
     </section>
+
+    <section class="play-layout" aria-label="Water Pipes game">
+      <div class="board-frame">
+        <div class="board-topline">
+          <span><span class="signal-dot"></span> PIPE NETWORK <b id="board-level-label">01 / 02</b></span>
+          <span class="board-tip" id="board-tip">CLICK A PIPE TO ROTATE <kbd>↻</kbd></span>
+        </div>
+        <div class="board-wrap">
+          <div class="source-label"><span class="source-icon">◉</span><span>SPRING</span></div>
+          <canvas id="pipe-board" tabindex="0" aria-label="Pipe puzzle board. Click a pipe to rotate it clockwise."></canvas>
+          <div class="drain-label"><span>DRAIN</span><span class="drain-icon">◉</span></div>
+          <div class="flow-caption"><span class="flow-wave"></span> WATER IN</div>
+        </div>
+        <div class="board-footer">
+          <span class="legend-item"><i class="legend-pipe"></i> PIPE</span>
+          <span class="legend-item"><i class="legend-source"></i> SOURCE</span>
+          <span class="legend-item"><i class="legend-drain"></i> OUTLET</span>
+          <span class="board-hint" id="board-hint">Start with the glowing pipe.</span>
+        </div>
+      </div>
+
+      <aside class="side-panel">
+        <section class="panel-card route-card">
+          <div class="panel-heading"><span>01</span><h2>ROUTE STATUS</h2></div>
+          <div class="route-diagram" aria-hidden="true">
+            <span class="route-node source-node">S</span><i></i><i></i><i></i><span class="route-node drain-node">D</span>
+          </div>
+          <div class="route-state"><span class="state-light" id="route-light"></span><strong id="route-status">NO FLOW YET</strong></div>
+          <p id="route-message">Connect every turn. Water will find its way through.</p>
+        </section>
+
+        <section class="panel-card resource-card" id="resource-card">
+          <div class="panel-heading"><span>02</span><h2>WATER RESERVE</h2></div>
+          <div class="resource-readout"><strong id="reserve-count">—</strong><span id="reserve-unit">UNLIMITED</span></div>
+          <div class="reserve-meter" aria-label="Remaining water reserve"><span id="reserve-meter-fill"></span></div>
+          <p id="reserve-note">Take your time. Rotate the pipes to guide the current.</p>
+        </section>
+
+        <section class="panel-card switches-card hidden" id="switches-card">
+          <div class="panel-heading"><span>03</span><h2>ENVIRONMENT SWITCHES</h2></div>
+          <p class="switches-note">Open both sluice gates to let the current through.</p>
+          <div class="switch-list">
+            <button type="button" class="switch-button" data-switch="0" aria-pressed="false">
+              <span class="switch-glyph">A</span><span class="switch-text"><strong>NORTH SLUICE</strong><small>GATE A · 2 DROPS</small></span><span class="switch-state"><span class="switch-status">CLOSED</span><kbd>1</kbd></span>
+            </button>
+            <button type="button" class="switch-button" data-switch="1" aria-pressed="false">
+              <span class="switch-glyph">B</span><span class="switch-text"><strong>REED GATE</strong><small>GATE B · 2 DROPS</small></span><span class="switch-state"><span class="switch-status">CLOSED</span><kbd>2</kbd></span>
+            </button>
+          </div>
+        </section>
+
+        <section class="panel-card controls-card">
+          <div class="panel-heading"><span>04</span><h2>GAME CONTROLS</h2></div>
+          <button type="button" class="control-button" id="rotate-control"><span class="control-icon">↻</span><span class="control-button-label">ROTATE SELECTED PIPE</span><kbd>SPACE</kbd></button>
+          <button type="button" class="control-button" id="restart-control"><span class="control-icon">⟲</span><span class="control-button-label">RESTART LEVEL</span><kbd>R</kbd></button>
+          <p class="controls-help">Click any pipe to turn it and select it. Then use Space for further turns.</p>
+        </section>
+      </aside>
+    </section>
+
+    <footer class="bottom-bar">
+      <div class="level-brief"><span class="brief-mark">✳</span><span id="briefing">A calm starter stretch. Learn the shape of the current.</span></div>
+      <div class="footer-right"><span class="key-hint"><kbd>R</kbd> RESTART</span><span class="version-mark">HF / 007</span></div>
+    </footer>
+    </section>
+
+  <div class="result-overlay hidden" id="result-overlay" role="dialog" aria-modal="true" aria-labelledby="result-title">
+    <div class="result-card">
+      <div class="result-art" id="result-art"><span>≈</span></div>
+      <p class="result-eyebrow" id="result-eyebrow">LEVEL COMPLETE</p>
+      <h2 id="result-title">A perfect flow.</h2>
+      <p class="result-copy" id="result-copy">You connected the spring to the outlet.</p>
+      <div class="result-score"><span>FLOW SCORE</span><strong id="result-score">+0000</strong></div>
+      <div class="result-actions">
+        <button type="button" class="secondary-button" id="result-restart">TRY AGAIN</button>
+        <button type="button" class="primary-button" id="result-next">NEXT LEVEL <span>→</span></button>
+      </div>
+    </div>
+  </div>
   </main>
 
-  <script type="module" src="js/main.js"></script>
+  <script src="js/main.js"></script>
 </body>
 </html>
