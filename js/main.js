@@ -9,6 +9,7 @@ import { GridEventsManager } from './engine/gridEventsManager.js';
 import { MaintenanceManager } from './engine/maintenanceManager.js';
 import { FaultManager } from './engine/faultManager.js';
 import { ShiftClockManager } from './engine/shiftClockManager.js';
+import { SubstationManager } from './engine/substationManager.js';
 import { SoundEngine } from './audio/soundEngine.js';
 
 class HydroApp {
@@ -19,6 +20,7 @@ class HydroApp {
     this.maintenance = new MaintenanceManager();
     this.faults = new FaultManager();
     this.shiftClock = new ShiftClockManager();
+    this.substation = new SubstationManager();
     this.renderer = new DamRenderer('dam-canvas');
     this.chart = new TelemetryChart('telemetry-chart');
     this.sound = new SoundEngine();
@@ -105,6 +107,14 @@ class HydroApp {
       }
     });
 
+    document.querySelectorAll('.feeder-card').forEach((card) => {
+      card.addEventListener('click', () => {
+        const key = card.dataset.feeder;
+        const isEnergized = this.substation.toggleFeeder(key);
+        this.sound.playClick(isEnergized ? 700 : 360);
+      });
+    });
+
     document.querySelectorAll('.upgrade-card').forEach((card) => {
       card.addEventListener('click', () => {
         const upgType = card.dataset.upgrade;
@@ -164,6 +174,24 @@ class HydroApp {
     }
   }
 
+  syncSubstationUI(subState) {
+    document.getElementById('val-bus-kv').textContent = subState.busKv;
+    document.getElementById('substation-status').textContent = subState.routeStatus;
+
+    ['municipal', 'residential', 'industrial'].forEach((key) => {
+      const isOn = subState.feeders[key];
+      const card = document.querySelector(`.feeder-card[data-feeder="${key}"]`);
+      const pill = document.getElementById(`state-${key}`);
+      const loadEl = document.getElementById(`load-${key}`);
+
+      card.classList.toggle('active', isOn);
+      card.setAttribute('aria-pressed', String(isOn));
+      pill.textContent = isOn ? 'ENERGIZED' : 'ISOLATED';
+      pill.className = `feeder-pill ${isOn ? 'on' : 'off'}`;
+      loadEl.textContent = isOn ? subState.perFeederMw : '0.00';
+    });
+  }
+
   refreshUpgradeUI() {
     const balance = this.reservoir.getAvailableBalance();
     ['runnerLevel', 'governorLevel', 'spillwayLevel'].forEach((type) => {
@@ -212,6 +240,7 @@ class HydroApp {
     this.maintenance.reset();
     this.faults.reset();
     this.shiftClock.reset();
+    this.substation.reset();
     this.chart.reset();
     this.setValves(0, 0);
     this.syncSpillwayUI(false);
@@ -265,6 +294,9 @@ class HydroApp {
       exportedRawMw * mults.efficiencyMult * maint.healthEfficiency * faultState.flowMultiplier
     ).toFixed(2);
 
+    const subState = this.substation.update(boostedMw);
+    this.syncSubstationUI(subState);
+
     const effectiveStatus = maint.thermalTripped
       ? 'THERMAL TRIP SCRAM'
       : faultState.activeFault
@@ -278,7 +310,7 @@ class HydroApp {
       : 'OPTIMAL';
 
     const dispatch = this.gridEvents.update(boostedMw, this.activeSession.sector, deltaSeconds);
-    const combinedPayoutMult = dispatch.bonusRate * clock.tariffMultiplier;
+    const combinedPayoutMult = dispatch.bonusRate * clock.tariffMultiplier * subState.routeMultiplier;
 
     const resData = this.reservoir.update(
       bank.flowRate,

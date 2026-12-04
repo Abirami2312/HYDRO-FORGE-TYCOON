@@ -71,7 +71,7 @@
     </div>
   </div>
 
-  <!-- GAME VIEW (PHASE 11: 24H GRID CLOCK, TARIFFS & FAULT DIAGNOSTICS) -->
+  <!-- GAME VIEW (PHASE 12: SUBSTATION LOAD ROUTING & 24H DISPATCH) -->
   <main id="game-screen" class="screen hidden" aria-label="Dam Control Room">
     <header class="hud-top-bar">
       <div class="hud-badge">
@@ -252,6 +252,46 @@
           <button type="button" class="preset-btn" data-v1="50" data-v2="0">SINGLE UNIT (50% / 0%)</button>
           <button type="button" class="preset-btn" data-v1="65" data-v2="65">BALANCED SYNC (65% / 65%)</button>
           <button type="button" class="preset-btn warn" data-v1="100" data-v2="100">DUAL OVERDRIVE (100%)</button>
+        </div>
+      </div>
+
+      <!-- HIGH-VOLTAGE SUBSTATION & TRANSFORMER LOAD ROUTING -->
+      <div class="substation-panel">
+        <div class="substation-header">
+          <div>
+            <h2>230kV SUBSTATION &amp; FEEDER LOAD ROUTING</h2>
+            <p id="substation-status">BALANCED DISTRIBUTION</p>
+          </div>
+          <div class="bus-voltage-badge">STEP-UP BUS: <span id="val-bus-kv">0.0</span> kV</div>
+        </div>
+
+        <div class="feeder-grid">
+          <button type="button" class="feeder-card active" data-feeder="municipal" aria-pressed="true">
+            <div class="feeder-top">
+              <strong>MUNICIPAL &amp; HOSPITAL</strong>
+              <span id="state-municipal" class="feeder-pill on">ENERGIZED</span>
+            </div>
+            <p>Priority civic load (Keep online to avoid -20% penalty)</p>
+            <span class="feeder-load">LOAD: <span id="load-municipal">0.00</span> MW</span>
+          </button>
+
+          <button type="button" class="feeder-card active" data-feeder="residential" aria-pressed="true">
+            <div class="feeder-top">
+              <strong>RESIDENTIAL DISTRICT</strong>
+              <span id="state-residential" class="feeder-pill on">ENERGIZED</span>
+            </div>
+            <p>Standard regional distribution feeder (1.0x rate)</p>
+            <span class="feeder-load">LOAD: <span id="load-residential">0.00</span> MW</span>
+          </button>
+
+          <button type="button" class="feeder-card" data-feeder="industrial" aria-pressed="false">
+            <div class="feeder-top">
+              <strong>HEAVY SMELTER BUS</strong>
+              <span id="state-industrial" class="feeder-pill off">ISOLATED</span>
+            </div>
+            <p>+25% revenue bonus when generation is 8.0+ MW</p>
+            <span class="feeder-load">LOAD: <span id="load-industrial">0.00</span> MW</span>
+          </button>
         </div>
       </div>
 

@@ -354,6 +354,7 @@
 }
 
 .actuator-panel,
+.substation-panel,
 .upgrade-panel {
   background: var(--steel-panel);
   border: 2px solid var(--steel-border);
@@ -363,6 +364,7 @@
 }
 
 .actuator-header,
+.substation-header,
 .upgrade-header {
   display: flex;
   flex-wrap: wrap;
@@ -373,16 +375,87 @@
 }
 
 .actuator-header h2,
+.substation-header h2,
 .upgrade-header h2 {
   font-size: 1rem;
   color: var(--amber-warn);
 }
 
 .actuator-header p,
+.substation-header p,
 .upgrade-header span {
   font-size: 0.78rem;
   color: var(--text-muted);
   margin-top: 0.2rem;
+}
+
+.bus-voltage-badge {
+  font-size: 0.9rem;
+  font-weight: bold;
+  color: var(--hydro-cyan);
+  background: #091016;
+  padding: 0.45rem 0.85rem;
+  border: 1px solid var(--hydro-cyan);
+  border-radius: 4px;
+}
+
+.feeder-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0.85rem;
+}
+
+.feeder-card {
+  text-align: left;
+  padding: 0.9rem 1rem;
+  background: #0d1720;
+  border: 1px solid var(--steel-border);
+  border-radius: 5px;
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s;
+}
+
+.feeder-card.active {
+  border-color: var(--hydro-cyan);
+  background: rgba(0, 229, 255, 0.08);
+}
+
+.feeder-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.78rem;
+  margin-bottom: 0.4rem;
+}
+
+.feeder-pill {
+  padding: 0.15rem 0.45rem;
+  border-radius: 3px;
+  font-size: 0.68rem;
+}
+
+.feeder-pill.on {
+  background: rgba(0, 230, 118, 0.15);
+  color: var(--ok-green);
+}
+
+.feeder-pill.off {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-muted);
+}
+
+.feeder-card p {
+  font-size: 0.73rem;
+  color: var(--text-muted);
+  margin-bottom: 0.5rem;
+}
+
+.feeder-load {
+  font-size: 0.78rem;
+  font-weight: bold;
+  color: var(--amber-warn);
 }
 
 .aux-controls {
