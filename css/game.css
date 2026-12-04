@@ -8,7 +8,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 1.5rem;
+  gap: 1.35rem;
   padding: 0.75rem 1.5rem;
   background: var(--steel-dark);
   border-bottom: 2px solid var(--steel-border);
@@ -35,9 +35,34 @@
   text-shadow: 0 0 8px rgba(255, 61, 0, 0.5);
 }
 
+.hud-actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.audio-btn {
+  padding: 0.45rem 0.85rem;
+  background: #0d1720;
+  border: 1px solid var(--steel-border);
+  border-radius: 4px;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: bold;
+  cursor: pointer;
+  transition: border-color 0.2s, color 0.2s, box-shadow 0.2s;
+}
+
+.audio-btn.active {
+  border-color: var(--hydro-cyan);
+  color: var(--hydro-cyan);
+  box-shadow: 0 0 10px rgba(0, 229, 255, 0.28);
+}
+
 .danger-btn {
   width: auto;
-  margin-left: auto;
   padding: 0.45rem 0.9rem;
   font-size: 0.75rem;
   border-color: var(--danger-red);

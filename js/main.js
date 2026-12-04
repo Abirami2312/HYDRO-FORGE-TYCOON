@@ -5,6 +5,7 @@ import { HydroMath } from './engine/hydroMath.js';
 import { GameLoop } from './engine/gameLoop.js';
 import { ReservoirManager } from './engine/reservoirManager.js';
 import { GridEventsManager } from './engine/gridEventsManager.js';
+import { SoundEngine } from './audio/soundEngine.js';
 
 class HydroApp {
   constructor() {
@@ -12,10 +13,12 @@ class HydroApp {
     this.reservoir = new ReservoirManager();
     this.gridEvents = new GridEventsManager();
     this.renderer = new DamRenderer('dam-canvas');
+    this.sound = new SoundEngine();
 
     this.loginForm = document.getElementById('login-form');
     this.feedbackBanner = document.getElementById('auth-feedback');
     this.logoutBtn = document.getElementById('logout-btn');
+    this.audioBtn = document.getElementById('audio-btn');
     this.valveSlider1 = document.getElementById('valve-slider-1');
     this.valveSlider2 = document.getElementById('valve-slider-2');
     this.spillwayBtn = document.getElementById('spillway-btn');
@@ -40,6 +43,11 @@ class HydroApp {
     this.loginForm.addEventListener('submit', (e) => this.handleLogin(e));
     this.logoutBtn.addEventListener('click', () => this.handleLogout());
 
+    this.audioBtn.addEventListener('click', () => {
+      const isLive = this.sound.toggle();
+      this.syncAudioUI(isLive);
+    });
+
     this.valveSlider1.addEventListener('input', (e) => {
       this.setValves(Number(e.target.value), this.valve2Percent);
     });
@@ -50,6 +58,7 @@ class HydroApp {
 
     document.querySelectorAll('.preset-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
+        this.sound.playClick(580);
         this.setValves(Number(btn.dataset.v1), Number(btn.dataset.v2));
       });
     });
@@ -58,16 +67,24 @@ class HydroApp {
       const nextState = !this.reservoir.spillwayOpen;
       this.reservoir.setSpillway(nextState);
       this.syncSpillwayUI(nextState);
+      this.sound.playClick(nextState ? 420 : 340);
     });
 
     document.querySelectorAll('.upgrade-card').forEach((card) => {
       card.addEventListener('click', () => {
         const upgType = card.dataset.upgrade;
         if (this.gridEvents.purchaseUpgrade(upgType, this.reservoir)) {
+          this.sound.playClick(860);
           this.refreshUpgradeUI();
         }
       });
     });
+  }
+
+  syncAudioUI(isLive) {
+    this.audioBtn.classList.toggle('active', isLive);
+    this.audioBtn.setAttribute('aria-pressed', String(isLive));
+    this.audioBtn.textContent = isLive ? 'AUDIO: LIVE' : 'AUDIO: MUTED';
   }
 
   setValves(v1, v2) {
@@ -239,6 +256,14 @@ class HydroApp {
 
     this.refreshUpgradeUI();
 
+    this.sound.update({
+      rpm1: this.rpm1,
+      rpm2: this.rpm2,
+      totalOutflow: Number(resData.totalOutflow),
+      spillwayOpen: resData.spillwayOpen,
+      hasAlert: bank.anyOverspeed || Boolean(resData.alert)
+    }, deltaSeconds);
+
     this.renderer.render({
       levelPercent: Number(resData.levelPercent),
       valve1: effV1,
@@ -268,6 +293,8 @@ class HydroApp {
 
   handleLogout() {
     this.gameLoop.stop();
+    this.sound.stopAll();
+    this.syncAudioUI(false);
     clearInterval(this.uptimeInterval);
     SessionManager.clearSession();
     this.activeSession = null;

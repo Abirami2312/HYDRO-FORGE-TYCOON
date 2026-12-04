@@ -71,7 +71,7 @@
     </div>
   </div>
 
-  <!-- GAME VIEW (PHASE 6: DUAL-TURBINE BANK & DISPATCH CONSOLE) -->
+  <!-- GAME VIEW (PHASE 7: PROCEDURAL AUDIO & DUAL-TURBINE CONSOLE) -->
   <main id="game-screen" class="screen hidden" aria-label="Dam Control Room">
     <header class="hud-top-bar">
       <div class="hud-badge">
@@ -94,7 +94,10 @@
         <span class="label">SYSTEM:</span>
         <span id="hud-status" class="value status-pill">IDLE / STANDBY</span>
       </div>
-      <button id="logout-btn" class="industrial-btn danger-btn">TERMINATE SHIFT</button>
+      <div class="hud-actions">
+        <button type="button" id="audio-btn" class="audio-btn" aria-pressed="false">AUDIO: MUTED</button>
+        <button type="button" id="logout-btn" class="industrial-btn danger-btn">TERMINATE SHIFT</button>
+      </div>
     </header>
 
     <section id="game-viewport" class="control-deck">
