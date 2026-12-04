@@ -52,15 +52,19 @@
 .control-deck {
   flex: 1;
   width: 100%;
-  padding: 1.75rem 2rem;
+  padding: 1.5rem 2rem;
   display: flex;
   flex-direction: column;
-  gap: 1.5rem;
+  gap: 1.25rem;
   overflow-y: auto;
   background-image: 
     linear-gradient(rgba(0, 229, 255, 0.04) 1px, transparent 1px),
     linear-gradient(90deg, rgba(0, 229, 255, 0.04) 1px, transparent 1px);
   background-size: 32px 32px;
+}
+
+.alert-strip.hidden {
+  display: none;
 }
 
 .alert-strip {
@@ -76,17 +80,46 @@
   letter-spacing: 0.8px;
 }
 
+.schematic-panel {
+  background: var(--steel-dark);
+  border: 1px solid var(--steel-border);
+  border-radius: 6px;
+  padding: 0.85rem 1rem;
+  font-family: var(--font-mono);
+}
+
+.schematic-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  margin-bottom: 0.65rem;
+}
+
+.schematic-tag {
+  color: var(--amber-warn);
+}
+
+#dam-canvas {
+  width: 100%;
+  height: 210px;
+  display: block;
+  border: 1px solid #1e2d3b;
+  border-radius: 4px;
+}
+
 .telemetry-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 1.15rem;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1rem;
 }
 
 .telemetry-card {
   background: linear-gradient(160deg, var(--steel-panel), var(--steel-dark));
   border: 1px solid var(--steel-border);
   border-radius: 6px;
-  padding: 1.15rem;
+  padding: 1rem 1.15rem;
   font-family: var(--font-mono);
   box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
 }
@@ -98,10 +131,10 @@
 }
 
 .card-readout {
-  font-size: 1.5rem;
+  font-size: 1.45rem;
   font-weight: bold;
   color: var(--hydro-cyan);
-  margin: 0.6rem 0;
+  margin: 0.5rem 0;
 }
 
 .card-readout small {
@@ -133,7 +166,7 @@
   background: var(--steel-panel);
   border: 2px solid var(--steel-border);
   border-radius: 6px;
-  padding: 1.5rem;
+  padding: 1.35rem 1.5rem;
   font-family: var(--font-mono);
 }
 
@@ -143,7 +176,7 @@
   justify-content: space-between;
   align-items: center;
   gap: 1rem;
-  margin-bottom: 1.25rem;
+  margin-bottom: 1.15rem;
 }
 
 .actuator-header h2 {
@@ -196,7 +229,7 @@
   accent-color: var(--hydro-cyan);
   height: 10px;
   cursor: pointer;
-  margin-bottom: 1.25rem;
+  margin-bottom: 1.15rem;
 }
 
 .preset-buttons {

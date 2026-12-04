@@ -86,7 +86,7 @@
     </div>
   </div>
 
-  <!-- GAME VIEW (PHASE 3: TURBINE, RESERVOIR & ECONOMY CONSOLE) -->
+  <!-- GAME VIEW (PHASE 4: LIVE SCHEMATIC, TURBINE & RESERVOIR CONSOLE) -->
   <main id="game-screen" class="screen hidden" aria-label="Dam Control Room">
     <header class="hud-top-bar">
       <div class="hud-badge">
@@ -115,6 +115,15 @@
     <section id="game-viewport" class="control-deck">
       <!-- RESERVOIR ALERT BANNER -->
       <div id="reservoir-alert" class="alert-strip hidden" role="status"></div>
+
+      <!-- LIVE DAM CROSS-SECTION VISUALIZER -->
+      <div class="schematic-panel">
+        <div class="schematic-header">
+          <span>LIVE HYDRO-STRUCTURAL TELEMETRY SCHEMATIC</span>
+          <span class="schematic-tag">FRANCIS TURBINE UNIT #01</span>
+        </div>
+        <canvas id="dam-canvas" width="760" height="210" aria-label="Animated Dam Cross Section"></canvas>
+      </div>
 
       <!-- LIVE TELEMETRY GAUGES -->
       <div class="telemetry-grid">

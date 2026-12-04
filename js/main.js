@@ -1,5 +1,6 @@
 import { SessionManager } from './auth/sessionManager.js';
 import { ScreenTransition } from './ui/screenTransition.js';
+import { DamRenderer } from './ui/damRenderer.js';
 import { HydroMath } from './engine/hydroMath.js';
 import { GameLoop } from './engine/gameLoop.js';
 import { ReservoirManager } from './engine/reservoirManager.js';
@@ -8,6 +9,7 @@ class HydroApp {
   constructor() {
     this.transition = new ScreenTransition();
     this.reservoir = new ReservoirManager();
+    this.renderer = new DamRenderer('dam-canvas');
 
     this.loginForm = document.getElementById('login-form');
     this.feedbackBanner = document.getElementById('auth-feedback');
@@ -106,7 +108,6 @@ class HydroApp {
   updateSimulation(deltaSeconds) {
     if (!this.activeSession) return;
 
-    // If reservoir runs completely dry (< 2%), penstock loses water head
     const effectiveValve = Number(this.reservoir.levelPercent) < 2 ? 0 : this.valvePercent;
 
     const data = HydroMath.calculateTelemetry(
@@ -137,9 +138,10 @@ class HydroApp {
     document.getElementById('val-mwh').textContent = resData.totalMwh;
     document.getElementById('hud-revenue').textContent = `$${resData.netRevenue}`;
 
+    const isOverspeed = data.status === 'OVERSPEED WARNING';
     const statusEl = document.getElementById('hud-status');
     statusEl.textContent = data.status;
-    statusEl.classList.toggle('warning', data.status === 'OVERSPEED WARNING');
+    statusEl.classList.toggle('warning', isOverspeed);
 
     const alertEl = document.getElementById('reservoir-alert');
     if (resData.alert) {
@@ -153,7 +155,7 @@ class HydroApp {
     document.getElementById('bar-mw').style.width = `${Math.min(100, (Number(data.megawatts) / 50) * 100)}%`;
     const rpmBar = document.getElementById('bar-rpm');
     rpmBar.style.width = `${Math.min(100, (data.rpm / data.maxSafeRpm) * 100)}%`;
-    rpmBar.classList.toggle('danger', data.rpm > data.maxSafeRpm);
+    rpmBar.classList.toggle('danger', isOverspeed);
 
     const resBar = document.getElementById('bar-reservoir');
     resBar.style.width = `${resData.levelPercent}%`;
@@ -162,6 +164,15 @@ class HydroApp {
     document.getElementById('bar-flow').style.width = `${Math.min(100, (Number(resData.totalOutflow) / 350) * 100)}%`;
     document.getElementById('bar-hz').style.width = `${Math.min(100, (Number(data.gridHz) / 65) * 100)}%`;
     document.getElementById('bar-mwh').style.width = `${Math.min(100, (Number(resData.totalMwh) / 25) * 100)}%`;
+
+    // Render live animated dam cross-section
+    this.renderer.render({
+      levelPercent: Number(resData.levelPercent),
+      valvePercent: effectiveValve,
+      rpm: data.rpm,
+      spillwayOpen: resData.spillwayOpen,
+      isOverspeed
+    }, deltaSeconds);
   }
 
   startShiftClock(startTime) {
