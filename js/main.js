@@ -7,6 +7,8 @@ import { GameLoop } from './engine/gameLoop.js';
 import { ReservoirManager } from './engine/reservoirManager.js';
 import { GridEventsManager } from './engine/gridEventsManager.js';
 import { MaintenanceManager } from './engine/maintenanceManager.js';
+import { FaultManager } from './engine/faultManager.js';
+import { ShiftClockManager } from './engine/shiftClockManager.js';
 import { SoundEngine } from './audio/soundEngine.js';
 
 class HydroApp {
@@ -15,6 +17,8 @@ class HydroApp {
     this.reservoir = new ReservoirManager();
     this.gridEvents = new GridEventsManager();
     this.maintenance = new MaintenanceManager();
+    this.faults = new FaultManager();
+    this.shiftClock = new ShiftClockManager();
     this.renderer = new DamRenderer('dam-canvas');
     this.chart = new TelemetryChart('telemetry-chart');
     this.sound = new SoundEngine();
@@ -28,6 +32,8 @@ class HydroApp {
     this.spillwayBtn = document.getElementById('spillway-btn');
     this.coolingBtn = document.getElementById('cooling-btn');
     this.repairBtn = document.getElementById('repair-btn');
+    this.drillFaultBtn = document.getElementById('drill-fault-btn');
+    this.clearFaultBtn = document.getElementById('clear-fault-btn');
 
     this.uptimeInterval = null;
     this.activeSession = null;
@@ -88,6 +94,17 @@ class HydroApp {
       }
     });
 
+    this.drillFaultBtn.addEventListener('click', () => {
+      this.faults.triggerRandomFault();
+      this.sound.playAlarmPulse();
+    });
+
+    this.clearFaultBtn.addEventListener('click', () => {
+      if (this.faults.clearFault()) {
+        this.sound.playClick(880);
+      }
+    });
+
     document.querySelectorAll('.upgrade-card').forEach((card) => {
       card.addEventListener('click', () => {
         const upgType = card.dataset.upgrade;
@@ -124,6 +141,27 @@ class HydroApp {
     this.coolingBtn.classList.toggle('active', isActive);
     this.coolingBtn.setAttribute('aria-pressed', String(isActive));
     this.coolingBtn.textContent = isActive ? 'COOLING LOOP: ON' : 'COOLING LOOP: OFF';
+  }
+
+  syncFaultUI(activeFault) {
+    const bar = document.getElementById('fault-bar');
+    const badge = document.getElementById('fault-badge');
+    const desc = document.getElementById('fault-desc');
+
+    if (activeFault) {
+      bar.classList.add('fault-active');
+      badge.className = 'fault-badge trip';
+      badge.textContent = `FAULT: ${activeFault.title}`;
+      desc.textContent = activeFault.detail;
+      this.clearFaultBtn.textContent = activeFault.actionLabel;
+      this.clearFaultBtn.classList.remove('hidden');
+    } else {
+      bar.classList.remove('fault-active');
+      badge.className = 'fault-badge ok';
+      badge.textContent = 'DIAGNOSTICS: NOMINAL';
+      desc.textContent = 'All penstock screens, hydraulic servos, and grid tie breakers online.';
+      this.clearFaultBtn.classList.add('hidden');
+    }
   }
 
   refreshUpgradeUI() {
@@ -172,10 +210,13 @@ class HydroApp {
     this.reservoir.reset();
     this.gridEvents.reset();
     this.maintenance.reset();
+    this.faults.reset();
+    this.shiftClock.reset();
     this.chart.reset();
     this.setValves(0, 0);
     this.syncSpillwayUI(false);
     this.syncCoolingUI(false);
+    this.syncFaultUI(null);
     this.refreshUpgradeUI();
 
     if (skipAnimation) {
@@ -194,9 +235,14 @@ class HydroApp {
   updateSimulation(deltaSeconds) {
     if (!this.activeSession) return;
 
+    const clock = this.shiftClock.update(deltaSeconds);
+    const isGenerating = (this.valve1Percent + this.valve2Percent) > 0;
+    const faultState = this.faults.update(isGenerating, deltaSeconds);
+    this.syncFaultUI(faultState.activeFault);
+
     const hasWater = Number(this.reservoir.levelPercent) >= 2;
     const canRun = hasWater && !this.maintenance.thermalTripped;
-    const effV1 = canRun ? this.valve1Percent : 0;
+    const effV1 = canRun ? Math.min(this.valve1Percent, faultState.unit1CapPercent) : 0;
     const effV2 = canRun ? this.valve2Percent : 0;
     const mults = this.gridEvents.getMultipliers();
 
@@ -214,12 +260,15 @@ class HydroApp {
 
     const maint = this.maintenance.update(this.rpm1, this.rpm2, bank.anyOverspeed, deltaSeconds);
 
+    const exportedRawMw = faultState.unit2Disconnected ? bank.u1.megawatts : Number(bank.megawatts);
     const boostedMw = (
-      Number(bank.megawatts) * mults.efficiencyMult * maint.healthEfficiency
+      exportedRawMw * mults.efficiencyMult * maint.healthEfficiency * faultState.flowMultiplier
     ).toFixed(2);
 
     const effectiveStatus = maint.thermalTripped
       ? 'THERMAL TRIP SCRAM'
+      : faultState.activeFault
+      ? 'FAULT INTERLOCK'
       : bank.anyOverspeed
       ? 'OVERSPEED WARNING'
       : (this.rpm1 === 0 && this.rpm2 === 0)
@@ -229,6 +278,7 @@ class HydroApp {
       : 'OPTIMAL';
 
     const dispatch = this.gridEvents.update(boostedMw, this.activeSession.sector, deltaSeconds);
+    const combinedPayoutMult = dispatch.bonusRate * clock.tariffMultiplier;
 
     const resData = this.reservoir.update(
       bank.flowRate,
@@ -238,9 +288,16 @@ class HydroApp {
       {
         inflowMult: mults.inflowMult,
         bonusSpillwayFlow: mults.bonusSpillwayFlow,
-        bonusRate: dispatch.bonusRate
+        bonusRate: combinedPayoutMult
       }
     );
+
+    document.getElementById('val-grid-time').textContent = clock.formattedTime;
+    const tariffEl = document.getElementById('val-tariff');
+    tariffEl.textContent = clock.periodLabel;
+    tariffEl.className = `dispatch-val ${
+      clock.periodId === 'PEAK' ? 'tariff-peak' : clock.periodId === 'OFFPEAK' ? 'tariff-offpeak' : ''
+    }`;
 
     document.getElementById('val-mw').textContent = boostedMw;
     document.getElementById('val-rpm1').textContent = this.rpm1;
@@ -256,7 +313,7 @@ class HydroApp {
 
     document.getElementById('val-target-mw').textContent = dispatch.targetMw;
     const contractEl = document.getElementById('val-contract-status');
-    contractEl.textContent = dispatch.isMatched ? 'MATCHED (+50% PAYOUT)' : 'ADJUST VALVES TO MATCH';
+    contractEl.textContent = dispatch.isMatched ? 'MATCHED (+50%)' : 'UNMATCHED';
     contractEl.className = `dispatch-val ${dispatch.isMatched ? 'contract-active' : 'contract-miss'}`;
 
     document.getElementById('val-reservoir').textContent = resData.levelPercent;
@@ -265,7 +322,7 @@ class HydroApp {
     document.getElementById('val-mwh').textContent = resData.totalMwh;
     document.getElementById('hud-revenue').textContent = `$${resData.netRevenue}`;
 
-    const isCritical = bank.anyOverspeed || maint.thermalTripped;
+    const isCritical = bank.anyOverspeed || maint.thermalTripped || Boolean(faultState.activeFault);
     const statusEl = document.getElementById('hud-status');
     statusEl.textContent = effectiveStatus;
     statusEl.classList.toggle('warning', isCritical);
@@ -279,7 +336,6 @@ class HydroApp {
       alertEl.classList.add('hidden');
     }
 
-    // Progress bars
     document.getElementById('bar-mw').style.width = `${Math.min(100, (Number(boostedMw) / 65) * 100)}%`;
     const peakRatio = Math.max(this.rpm1 / bank.u1.safeCeiling, this.rpm2 / bank.u2.safeCeiling);
     const rpmBar = document.getElementById('bar-rpm');
@@ -302,7 +358,6 @@ class HydroApp {
     document.getElementById('bar-hz').style.width = `${Math.min(100, (Number(bank.gridHz) / 65) * 100)}%`;
     document.getElementById('bar-mwh').style.width = `${Math.min(100, (Number(resData.totalMwh) / 25) * 100)}%`;
 
-    // Repair button state
     const balance = this.reservoir.getAvailableBalance();
     this.repairBtn.textContent = `OVERHAUL BEARINGS ($${maint.repairCost})`;
     this.repairBtn.disabled = (Number(maint.wearPercent) < 5 && !maint.thermalTripped) || balance < maint.repairCost;
@@ -326,7 +381,8 @@ class HydroApp {
       rpm2: this.rpm2,
       over1: bank.u1.isOverspeed,
       over2: bank.u2.isOverspeed,
-      spillwayOpen: resData.spillwayOpen
+      spillwayOpen: resData.spillwayOpen,
+      daylight: clock.daylight
     }, deltaSeconds);
   }
 

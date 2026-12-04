@@ -80,7 +80,7 @@
   padding: 1.35rem 2rem 2rem;
   display: flex;
   flex-direction: column;
-  gap: 1.15rem;
+  gap: 1.1rem;
   overflow-y: auto;
   background-image: 
     linear-gradient(rgba(0, 229, 255, 0.04) 1px, transparent 1px),
@@ -88,7 +88,8 @@
   background-size: 32px 32px;
 }
 
-.alert-strip.hidden {
+.alert-strip.hidden,
+.clear-fault-btn.hidden {
   display: none;
 }
 
@@ -110,23 +111,32 @@
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  gap: 1rem;
+  gap: 0.85rem;
   padding: 0.75rem 1.15rem;
   background: #0b141d;
   border: 1px solid var(--steel-border);
   border-radius: 6px;
   font-family: var(--font-mono);
-  font-size: 0.8rem;
+  font-size: 0.78rem;
 }
 
 .dispatch-label {
   color: var(--text-muted);
-  margin-right: 0.4rem;
+  margin-right: 0.35rem;
 }
 
 .dispatch-val {
   color: var(--hydro-cyan);
   font-weight: bold;
+}
+
+.tariff-peak {
+  color: var(--amber-warn);
+  text-shadow: 0 0 8px rgba(255, 179, 0, 0.45);
+}
+
+.tariff-offpeak {
+  color: #7ea3c4;
 }
 
 .weather-tag.storm {
@@ -140,6 +150,89 @@
 
 .contract-miss {
   color: var(--text-muted);
+}
+
+.fault-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.75rem 1.15rem;
+  background: #0d1720;
+  border: 1px solid var(--steel-border);
+  border-radius: 6px;
+  font-family: var(--font-mono);
+  transition: border-color 0.2s, background 0.2s;
+}
+
+.fault-bar.fault-active {
+  border-color: var(--danger-red);
+  background: rgba(255, 61, 0, 0.12);
+}
+
+.fault-info {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.fault-badge {
+  padding: 0.25rem 0.6rem;
+  border-radius: 4px;
+  font-size: 0.74rem;
+  font-weight: bold;
+}
+
+.fault-badge.ok {
+  background: rgba(0, 230, 118, 0.12);
+  border: 1px solid var(--ok-green);
+  color: var(--ok-green);
+}
+
+.fault-badge.trip {
+  background: rgba(255, 61, 0, 0.22);
+  border: 1px solid var(--danger-red);
+  color: var(--danger-red);
+}
+
+.fault-desc {
+  font-size: 0.78rem;
+  color: var(--text-primary);
+}
+
+.fault-actions {
+  display: flex;
+  gap: 0.6rem;
+}
+
+.drill-btn,
+.clear-fault-btn {
+  padding: 0.45rem 0.85rem;
+  border-radius: 4px;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.drill-btn {
+  background: #091016;
+  border: 1px solid var(--steel-border);
+  color: var(--text-muted);
+}
+
+.drill-btn:hover {
+  border-color: var(--amber-warn);
+  color: var(--amber-warn);
+}
+
+.clear-fault-btn {
+  background: rgba(255, 61, 0, 0.24);
+  border: 1px solid var(--danger-red);
+  color: #ffffff;
+  box-shadow: 0 0 12px rgba(255, 61, 0, 0.4);
 }
 
 .visualizers-grid {

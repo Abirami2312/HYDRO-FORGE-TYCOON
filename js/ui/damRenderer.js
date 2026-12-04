@@ -47,8 +47,25 @@ export class DamRenderer {
     this.wavePhase += 2.6 * deltaSeconds;
 
     ctx.clearRect(0, 0, w, h);
-    ctx.fillStyle = '#070e15';
+
+    // Dynamic Day/Night Sky Gradient
+    const day = state.daylight ?? 0.5;
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, h - 22);
+    const topR = Math.round(6 + day * 16);
+    const topG = Math.round(12 + day * 36);
+    const topB = Math.round(20 + day * 58);
+    skyGrad.addColorStop(0, `rgb(${topR}, ${topG}, ${topB})`);
+    skyGrad.addColorStop(1, '#070e15');
+    ctx.fillStyle = skyGrad;
     ctx.fillRect(0, 0, w, h);
+
+    // Stars visible during night/twilight
+    if (day < 0.45) {
+      ctx.fillStyle = `rgba(224, 244, 255, ${(0.45 - day) * 1.4})`;
+      [[42, 34], [118, 22], [195, 41], [250, 18], [470, 28], [610, 20], [715, 36]].forEach(([sx, sy]) => {
+        ctx.fillRect(sx, sy, 2, 2);
+      });
+    }
 
     // Reservoir Water Basin
     const waterRatio = Math.max(0.05, Math.min(1, state.levelPercent / 100));
@@ -56,8 +73,8 @@ export class DamRenderer {
     const waterTopY = h - 22 - waterRatio * maxWaterHeight;
 
     const waterGrad = ctx.createLinearGradient(0, waterTopY, 0, h - 22);
-    waterGrad.addColorStop(0, 'rgba(0, 229, 255, 0.55)');
-    waterGrad.addColorStop(1, 'rgba(0, 95, 145, 0.85)');
+    waterGrad.addColorStop(0, 'rgba(0, 229, 255, 0.58)');
+    waterGrad.addColorStop(1, 'rgba(0, 95, 145, 0.88)');
     ctx.fillStyle = waterGrad;
 
     ctx.beginPath();
@@ -132,7 +149,7 @@ export class DamRenderer {
     ctx.fillStyle = '#0d151d';
     ctx.fillRect(0, h - 22, w, 22);
 
-    ctx.fillStyle = '#8fa3b8';
+    ctx.fillStyle = '#a5bacf';
     ctx.font = '11px Consolas, monospace';
     ctx.fillText(`HEAD: ${state.levelPercent}%`, 16, 22);
     ctx.fillText('DAM WALL', 292, 20);

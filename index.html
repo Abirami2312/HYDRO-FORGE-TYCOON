@@ -71,7 +71,7 @@
     </div>
   </div>
 
-  <!-- GAME VIEW (PHASE 9: THERMAL COOLING & MECHANICAL WEAR CONSOLE) -->
+  <!-- GAME VIEW (PHASE 11: 24H GRID CLOCK, TARIFFS & FAULT DIAGNOSTICS) -->
   <main id="game-screen" class="screen hidden" aria-label="Dam Control Room">
     <header class="hud-top-bar">
       <div class="hud-badge">
@@ -103,19 +103,39 @@
     <section id="game-viewport" class="control-deck">
       <div id="reservoir-alert" class="alert-strip hidden" role="status"></div>
 
-      <!-- REGIONAL DISPATCH & WEATHER BAR -->
+      <!-- REGIONAL DISPATCH, 24H CLOCK & TARIFF BAR -->
       <div class="dispatch-bar">
         <div class="dispatch-item">
-          <span class="dispatch-label">REGIONAL WEATHER:</span>
+          <span class="dispatch-label">GRID CLOCK:</span>
+          <span id="val-grid-time" class="dispatch-val">06:30</span>
+        </div>
+        <div class="dispatch-item">
+          <span class="dispatch-label">TARIFF:</span>
+          <span id="val-tariff" class="dispatch-val tariff-std">OFF-PEAK NIGHT (0.75x)</span>
+        </div>
+        <div class="dispatch-item">
+          <span class="dispatch-label">WEATHER:</span>
           <span id="val-weather" class="dispatch-val weather-tag">CLEAR SKIES</span>
         </div>
         <div class="dispatch-item">
-          <span class="dispatch-label">GRID CONTRACT TARGET:</span>
+          <span class="dispatch-label">TARGET:</span>
           <span class="dispatch-val"><span id="val-target-mw">10.00</span> MW</span>
         </div>
         <div class="dispatch-item">
-          <span class="dispatch-label">CONTRACT BONUS (1.5x):</span>
+          <span class="dispatch-label">CONTRACT:</span>
           <span id="val-contract-status" class="dispatch-val contract-miss">STANDBY</span>
+        </div>
+      </div>
+
+      <!-- EMERGENCY FAULT DIAGNOSTIC CONSOLE -->
+      <div id="fault-bar" class="fault-bar">
+        <div class="fault-info">
+          <span id="fault-badge" class="fault-badge ok">DIAGNOSTICS: NOMINAL</span>
+          <span id="fault-desc" class="fault-desc">All penstock screens, hydraulic servos, and grid tie breakers online.</span>
+        </div>
+        <div class="fault-actions">
+          <button type="button" id="drill-fault-btn" class="drill-btn">SIMULATE FAULT DRILL</button>
+          <button type="button" id="clear-fault-btn" class="clear-fault-btn hidden">CLEAR FAULT</button>
         </div>
       </div>
 
@@ -194,7 +214,7 @@
         <div class="actuator-header">
           <div>
             <h2>DUAL PENSTOCK VALVES &amp; THERMAL COOLING</h2>
-            <p>Engage Cooling Loop when bearing temperature nears 95°C to avoid thermal trip</p>
+            <p>Maximize MW output during Evening Peak (17:00–22:59) for 1.75x tariff rates</p>
           </div>
           <div class="aux-controls">
             <button type="button" id="cooling-btn" class="cooling-btn" aria-pressed="false">
