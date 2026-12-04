@@ -2,14 +2,18 @@ import { SessionManager } from './auth/sessionManager.js';
 import { ScreenTransition } from './ui/screenTransition.js';
 import { HydroMath } from './engine/hydroMath.js';
 import { GameLoop } from './engine/gameLoop.js';
+import { ReservoirManager } from './engine/reservoirManager.js';
 
 class HydroApp {
   constructor() {
     this.transition = new ScreenTransition();
+    this.reservoir = new ReservoirManager();
+
     this.loginForm = document.getElementById('login-form');
     this.feedbackBanner = document.getElementById('auth-feedback');
     this.logoutBtn = document.getElementById('logout-btn');
     this.valveSlider = document.getElementById('valve-slider');
+    this.spillwayBtn = document.getElementById('spillway-btn');
 
     this.uptimeInterval = null;
     this.activeSession = null;
@@ -38,12 +42,24 @@ class HydroApp {
         this.setValve(Number(btn.dataset.valve));
       });
     });
+
+    this.spillwayBtn.addEventListener('click', () => {
+      const nextState = !this.reservoir.spillwayOpen;
+      this.reservoir.setSpillway(nextState);
+      this.syncSpillwayUI(nextState);
+    });
   }
 
   setValve(percent) {
     this.valvePercent = percent;
     this.valveSlider.value = percent;
     document.getElementById('valve-pct').textContent = percent;
+  }
+
+  syncSpillwayUI(isOpen) {
+    this.spillwayBtn.classList.toggle('open', isOpen);
+    this.spillwayBtn.setAttribute('aria-pressed', String(isOpen));
+    this.spillwayBtn.textContent = isOpen ? 'SPILLWAY GATE: OPEN' : 'SPILLWAY GATE: CLOSED';
   }
 
   async handleLogin(event) {
@@ -70,7 +86,9 @@ class HydroApp {
   async enterGame(session, skipAnimation = false) {
     this.activeSession = session;
     this.currentRpm = 0;
+    this.reservoir.reset();
     this.setValve(0);
+    this.syncSpillwayUI(false);
 
     if (skipAnimation) {
       document.getElementById('hud-operator').textContent = session.operatorId;
@@ -88,31 +106,62 @@ class HydroApp {
   updateSimulation(deltaSeconds) {
     if (!this.activeSession) return;
 
+    // If reservoir runs completely dry (< 2%), penstock loses water head
+    const effectiveValve = Number(this.reservoir.levelPercent) < 2 ? 0 : this.valvePercent;
+
     const data = HydroMath.calculateTelemetry(
-      this.valvePercent,
+      effectiveValve,
       this.currentRpm,
       this.activeSession.sector,
       deltaSeconds
     );
     this.currentRpm = data.rpm;
 
+    const resData = this.reservoir.update(
+      data.flowRate,
+      data.megawatts,
+      this.activeSession.sector,
+      deltaSeconds
+    );
+
+    // Update turbine readouts
     document.getElementById('val-mw').textContent = data.megawatts;
     document.getElementById('val-rpm').textContent = data.rpm;
-    document.getElementById('val-flow').textContent = data.flowRate;
     document.getElementById('val-psi').textContent = data.pressurePsi;
     document.getElementById('val-hz').textContent = data.gridHz;
+
+    // Update reservoir & economy readouts
+    document.getElementById('val-reservoir').textContent = resData.levelPercent;
+    document.getElementById('val-inflow').textContent = resData.riverInflow;
+    document.getElementById('val-outflow').textContent = resData.totalOutflow;
+    document.getElementById('val-mwh').textContent = resData.totalMwh;
+    document.getElementById('hud-revenue').textContent = `$${resData.netRevenue}`;
 
     const statusEl = document.getElementById('hud-status');
     statusEl.textContent = data.status;
     statusEl.classList.toggle('warning', data.status === 'OVERSPEED WARNING');
 
+    const alertEl = document.getElementById('reservoir-alert');
+    if (resData.alert) {
+      alertEl.textContent = resData.alert;
+      alertEl.classList.remove('hidden');
+    } else {
+      alertEl.classList.add('hidden');
+    }
+
+    // Progress bars
     document.getElementById('bar-mw').style.width = `${Math.min(100, (Number(data.megawatts) / 50) * 100)}%`;
     const rpmBar = document.getElementById('bar-rpm');
     rpmBar.style.width = `${Math.min(100, (data.rpm / data.maxSafeRpm) * 100)}%`;
     rpmBar.classList.toggle('danger', data.rpm > data.maxSafeRpm);
 
-    document.getElementById('bar-flow').style.width = `${this.valvePercent}%`;
+    const resBar = document.getElementById('bar-reservoir');
+    resBar.style.width = `${resData.levelPercent}%`;
+    resBar.classList.toggle('danger', Number(resData.levelPercent) >= 90 || Number(resData.levelPercent) <= 15);
+
+    document.getElementById('bar-flow').style.width = `${Math.min(100, (Number(resData.totalOutflow) / 350) * 100)}%`;
     document.getElementById('bar-hz').style.width = `${Math.min(100, (Number(data.gridHz) / 65) * 100)}%`;
+    document.getElementById('bar-mwh').style.width = `${Math.min(100, (Number(resData.totalMwh) / 25) * 100)}%`;
   }
 
   startShiftClock(startTime) {
@@ -142,4 +191,3 @@ class HydroApp {
 }
 
 window.addEventListener('DOMContentLoaded', () => new HydroApp());
-  

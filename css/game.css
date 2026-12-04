@@ -26,6 +26,10 @@
   font-size: 0.9rem;
 }
 
+.hud-badge .revenue-val {
+  color: var(--ok-green);
+}
+
 .status-pill.warning {
   color: var(--danger-red);
   text-shadow: 0 0 8px rgba(255, 61, 0, 0.5);
@@ -48,10 +52,10 @@
 .control-deck {
   flex: 1;
   width: 100%;
-  padding: 2rem;
+  padding: 1.75rem 2rem;
   display: flex;
   flex-direction: column;
-  gap: 1.75rem;
+  gap: 1.5rem;
   overflow-y: auto;
   background-image: 
     linear-gradient(rgba(0, 229, 255, 0.04) 1px, transparent 1px),
@@ -59,17 +63,30 @@
   background-size: 32px 32px;
 }
 
+.alert-strip {
+  padding: 0.75rem 1rem;
+  background: rgba(255, 61, 0, 0.16);
+  border: 1px solid var(--danger-red);
+  border-radius: 4px;
+  color: var(--danger-red);
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  font-weight: bold;
+  text-align: center;
+  letter-spacing: 0.8px;
+}
+
 .telemetry-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 1.25rem;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 1.15rem;
 }
 
 .telemetry-card {
   background: linear-gradient(160deg, var(--steel-panel), var(--steel-dark));
   border: 1px solid var(--steel-border);
   border-radius: 6px;
-  padding: 1.25rem;
+  padding: 1.15rem;
   font-family: var(--font-mono);
   box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
 }
@@ -81,14 +98,14 @@
 }
 
 .card-readout {
-  font-size: 1.65rem;
+  font-size: 1.5rem;
   font-weight: bold;
   color: var(--hydro-cyan);
-  margin: 0.65rem 0;
+  margin: 0.6rem 0;
 }
 
 .card-readout small {
-  font-size: 0.85rem;
+  font-size: 0.82rem;
   color: var(--amber-warn);
 }
 
@@ -122,8 +139,10 @@
 
 .actuator-header {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
+  gap: 1rem;
   margin-bottom: 1.25rem;
 }
 
@@ -138,8 +157,32 @@
   margin-top: 0.25rem;
 }
 
+.valve-controls-right {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.spillway-btn {
+  padding: 0.55rem 0.9rem;
+  background: #0d1720;
+  border: 1px solid var(--amber-warn);
+  border-radius: 4px;
+  color: var(--amber-warn);
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  font-weight: bold;
+  cursor: pointer;
+  transition: background 0.2s, box-shadow 0.2s;
+}
+
+.spillway-btn.open {
+  background: rgba(255, 179, 0, 0.2);
+  box-shadow: 0 0 12px rgba(255, 179, 0, 0.35);
+}
+
 .valve-readout {
-  font-size: 1.35rem;
+  font-size: 1.25rem;
   font-weight: bold;
   color: var(--hydro-cyan);
   background: #091016;

@@ -86,7 +86,7 @@
     </div>
   </div>
 
-  <!-- GAME VIEW (PHASE 2: TURBINE & HYDRO-PHYSICS CONSOLE) -->
+  <!-- GAME VIEW (PHASE 3: TURBINE, RESERVOIR & ECONOMY CONSOLE) -->
   <main id="game-screen" class="screen hidden" aria-label="Dam Control Room">
     <header class="hud-top-bar">
       <div class="hud-badge">
@@ -102,6 +102,10 @@
         <span id="hud-timer" class="value">00:00</span>
       </div>
       <div class="hud-badge">
+        <span class="label">GRID REVENUE:</span>
+        <span id="hud-revenue" class="value revenue-val">$0.00</span>
+      </div>
+      <div class="hud-badge">
         <span class="label">SYSTEM:</span>
         <span id="hud-status" class="value status-pill">IDLE / STANDBY</span>
       </div>
@@ -109,6 +113,9 @@
     </header>
 
     <section id="game-viewport" class="control-deck">
+      <!-- RESERVOIR ALERT BANNER -->
+      <div id="reservoir-alert" class="alert-strip hidden" role="status"></div>
+
       <!-- LIVE TELEMETRY GAUGES -->
       <div class="telemetry-grid">
         <article class="telemetry-card">
@@ -124,8 +131,14 @@
         </article>
 
         <article class="telemetry-card">
-          <span class="card-title">PENSTOCK FLOW RATE</span>
-          <div class="card-readout"><span id="val-flow">0.0</span> <small>m³/s</small></div>
+          <span class="card-title">RESERVOIR CAPACITY</span>
+          <div class="card-readout"><span id="val-reservoir">62.0</span> <small>%</small></div>
+          <div class="meter-track"><div id="bar-reservoir" class="meter-fill" style="width: 62%;"></div></div>
+        </article>
+
+        <article class="telemetry-card">
+          <span class="card-title">INFLOW / OUTFLOW</span>
+          <div class="card-readout"><span id="val-inflow">0.0</span> / <span id="val-outflow">0.0</span> <small>m³/s</small></div>
           <div class="meter-track"><div id="bar-flow" class="meter-fill"></div></div>
         </article>
 
@@ -134,16 +147,27 @@
           <div class="card-readout"><span id="val-psi">0</span> <small>PSI</small> | <span id="val-hz">0.00</span> <small>Hz</small></div>
           <div class="meter-track"><div id="bar-hz" class="meter-fill"></div></div>
         </article>
+
+        <article class="telemetry-card">
+          <span class="card-title">SHIFT ENERGY EXPORTED</span>
+          <div class="card-readout"><span id="val-mwh">0.00</span> <small>MWh</small></div>
+          <div class="meter-track"><div id="bar-mwh" class="meter-fill"></div></div>
+        </article>
       </div>
 
-      <!-- INTAKE VALVE ACTUATOR PANEL -->
+      <!-- INTAKE VALVE & SPILLWAY ACTUATOR PANEL -->
       <div class="actuator-panel">
         <div class="actuator-header">
           <div>
             <h2>MAIN PENSTOCK INTAKE VALVE</h2>
             <p>Adjust gate aperture to regulate water flow into Francis Turbine #01</p>
           </div>
-          <div class="valve-readout"><span id="valve-pct">0</span>% OPEN</div>
+          <div class="valve-controls-right">
+            <button type="button" id="spillway-btn" class="spillway-btn" aria-pressed="false">
+              SPILLWAY GATE: CLOSED
+            </button>
+            <div class="valve-readout"><span id="valve-pct">0</span>% OPEN</div>
+          </div>
         </div>
 
         <input type="range" id="valve-slider" min="0" max="100" value="0" class="hydro-slider" />
