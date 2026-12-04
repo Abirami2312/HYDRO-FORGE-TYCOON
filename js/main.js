@@ -1,6 +1,7 @@
 import { SessionManager } from './auth/sessionManager.js';
 import { ScreenTransition } from './ui/screenTransition.js';
 import { DamRenderer } from './ui/damRenderer.js';
+import { TelemetryChart } from './ui/telemetryChart.js';
 import { HydroMath } from './engine/hydroMath.js';
 import { GameLoop } from './engine/gameLoop.js';
 import { ReservoirManager } from './engine/reservoirManager.js';
@@ -13,6 +14,7 @@ class HydroApp {
     this.reservoir = new ReservoirManager();
     this.gridEvents = new GridEventsManager();
     this.renderer = new DamRenderer('dam-canvas');
+    this.chart = new TelemetryChart('telemetry-chart');
     this.sound = new SoundEngine();
 
     this.loginForm = document.getElementById('login-form');
@@ -147,6 +149,7 @@ class HydroApp {
     this.rpm2 = 0;
     this.reservoir.reset();
     this.gridEvents.reset();
+    this.chart.reset();
     this.setValves(0, 0);
     this.syncSpillwayUI(false);
     this.refreshUpgradeUI();
@@ -255,6 +258,7 @@ class HydroApp {
     document.getElementById('bar-mwh').style.width = `${Math.min(100, (Number(resData.totalMwh) / 25) * 100)}%`;
 
     this.refreshUpgradeUI();
+    this.chart.record(boostedMw, dispatch.targetMw, deltaSeconds);
 
     this.sound.update({
       rpm1: this.rpm1,

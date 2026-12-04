@@ -71,7 +71,7 @@
     </div>
   </div>
 
-  <!-- GAME VIEW (PHASE 7: PROCEDURAL AUDIO & DUAL-TURBINE CONSOLE) -->
+  <!-- GAME VIEW (PHASE 8: STRIP-CHART RECORDER & DUAL-TURBINE CONSOLE) -->
   <main id="game-screen" class="screen hidden" aria-label="Dam Control Room">
     <header class="hud-top-bar">
       <div class="hud-badge">
@@ -119,13 +119,23 @@
         </div>
       </div>
 
-      <!-- LIVE DAM CROSS-SECTION VISUALIZER -->
-      <div class="schematic-panel">
-        <div class="schematic-header">
-          <span>LIVE HYDRO-STRUCTURAL TELEMETRY SCHEMATIC</span>
-          <span class="schematic-tag">DUAL FRANCIS UNITS #01 &amp; #02</span>
+      <!-- VISUALIZERS ROW: DAM SCHEMATIC + LIVE STRIP-CHART RECORDER -->
+      <div class="visualizers-grid">
+        <div class="schematic-panel">
+          <div class="schematic-header">
+            <span>LIVE HYDRO-STRUCTURAL SCHEMATIC</span>
+            <span class="schematic-tag">UNITS #01 &amp; #02</span>
+          </div>
+          <canvas id="dam-canvas" width="760" height="200" aria-label="Animated Dam Cross Section"></canvas>
         </div>
-        <canvas id="dam-canvas" width="760" height="200" aria-label="Animated Dam Cross Section"></canvas>
+
+        <div class="schematic-panel">
+          <div class="schematic-header">
+            <span>GRID DISPATCH STRIP-CHART (MW)</span>
+            <span class="chart-legend"><i class="leg-cyan"></i>ACTUAL &nbsp;<i class="leg-amber"></i>TARGET</span>
+          </div>
+          <canvas id="telemetry-chart" width="460" height="200" aria-label="Live Megawatt Output Strip Chart"></canvas>
+        </div>
       </div>
 
       <!-- LIVE TELEMETRY GAUGES -->
