@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="css/game.css" />
 </head>
 <body>
-  <!-- PHASE 1 & 13: OPERATOR LOGIN + 8-LEVEL CAMPAIGN SELECTOR -->
+  <!-- OPERATOR LOGIN + 8-LEVEL CAMPAIGN SELECTOR -->
   <main id="login-screen" class="screen active" aria-label="Operator Authentication">
     <div class="water-bg-overlay"></div>
     
@@ -22,7 +22,7 @@
       <header class="terminal-header">
         <div class="status-beacon"></div>
         <div>
-          <h1>HYDRO-FORGE OS <span class="version">v4.13</span></h1>
+          <h1>HYDRO-FORGE OS <span class="version">v4.14</span></h1>
           <p class="subtitle">8-LEVEL HYDROELECTRIC CAMPAIGN</p>
         </div>
       </header>
@@ -73,174 +73,144 @@
     </div>
   </div>
 
-  <!-- GAME VIEW (PHASE 13: 8-LEVEL CAMPAIGN & MISSION GOALS) -->
+  <!-- END-OF-LEVEL VICTORY / FAILURE MODAL -->
+  <div id="result-modal" class="result-modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="result-card">
+      <div id="modal-stars" class="modal-stars">★ ★ ★</div>
+      <h2 id="modal-title">LEVEL 01 CLEARED!</h2>
+      <p id="modal-subtitle">Target revenue and energy export achieved ahead of schedule.</p>
+      <div class="modal-stats">
+        <div><span>LEVEL EARNED</span><strong id="modal-earned">$0.00</strong></div>
+        <div><span>ENERGY EXPORTED</span><strong id="modal-mwh">0.00 MWh</strong></div>
+        <div><span>TIME LEFT</span><strong id="modal-time">00:00</strong></div>
+      </div>
+      <div class="modal-buttons">
+        <button type="button" id="modal-retry-btn" class="preset-btn">REPLAY LEVEL</button>
+        <button type="button" id="modal-next-btn" class="next-level-btn">NEXT LEVEL &rarr;</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- COMPACT 1-SCREEN COCKPIT GAME VIEW -->
   <main id="game-screen" class="screen hidden" aria-label="Dam Control Room">
     <header class="hud-top-bar">
       <div class="hud-badge">
-        <span class="label">OPERATOR:</span>
+        <span class="label">OP:</span>
         <span id="hud-operator" class="value">---</span>
       </div>
       <div class="hud-badge">
-        <span class="label">CAMPAIGN:</span>
+        <span class="label">STAGE:</span>
         <span id="hud-sector" class="value">LEVEL 01</span>
       </div>
       <div class="hud-badge">
-        <span class="label">SHIFT TIMER:</span>
+        <span class="label">TIMER:</span>
         <span id="hud-timer" class="value">03:00</span>
       </div>
       <div class="hud-badge">
-        <span class="label">CAREER FUNDS:</span>
+        <span class="label">FUNDS:</span>
         <span id="hud-revenue" class="value revenue-val">$0.00</span>
       </div>
       <div class="hud-badge">
-        <span class="label">SYSTEM:</span>
+        <span class="label">STATUS:</span>
         <span id="hud-status" class="value status-pill">IDLE / STANDBY</span>
       </div>
       <div class="hud-actions">
         <button type="button" id="audio-btn" class="audio-btn" aria-pressed="false">AUDIO: MUTED</button>
-        <button type="button" id="logout-btn" class="industrial-btn danger-btn">SAVE &amp; EXIT</button>
+        <button type="button" id="logout-btn" class="industrial-btn danger-btn">EXIT</button>
       </div>
     </header>
 
-    <section id="game-viewport" class="control-deck">
+    <section id="game-viewport" class="control-deck compact-deck">
       <div id="reservoir-alert" class="alert-strip hidden" role="status"></div>
 
-      <!-- LEVEL MISSION OBJECTIVE BAR -->
+      <!-- LIVE STEP-BY-STEP OPERATOR COACH + MISSION PROGRESS -->
       <div id="mission-bar" class="mission-bar">
-        <div>
-          <div id="mission-title" class="mission-title">LEVEL 01 OBJECTIVE</div>
-          <div id="mission-briefing" class="fault-desc">Open turbine intake sliders to start generating power!</div>
+        <div class="coach-box">
+          <span class="coach-tag">NEXT STEP:</span>
+          <span id="coach-hint" class="coach-text">Click "BALANCED SYNC (65% / 65%)" below to start the turbines!</span>
         </div>
         <div class="mission-goals">
-          <span>LEVEL REVENUE: <strong id="goal-rev-progress">$0 / $150</strong></span>
-          <span>LEVEL EXPORT: <strong id="goal-mwh-progress">0.00 / 1.20 MWh</strong></span>
+          <span id="mission-title" class="mission-title">LVL 01</span>
+          <span>GOAL $: <strong id="goal-rev-progress">$0 / $150</strong></span>
+          <span>GOAL MWh: <strong id="goal-mwh-progress">0.00 / 1.20</strong></span>
         </div>
-        <button type="button" id="next-level-btn" class="next-level-btn hidden">LAUNCH NEXT LEVEL &rarr;</button>
+        <button type="button" id="next-level-btn" class="next-level-btn hidden">NEXT LEVEL &rarr;</button>
       </div>
 
-      <!-- REGIONAL DISPATCH, 24H CLOCK & TARIFF BAR -->
-      <div class="dispatch-bar">
-        <div class="dispatch-item">
-          <span class="dispatch-label">GRID CLOCK:</span>
-          <span id="val-grid-time" class="dispatch-val">06:30</span>
-        </div>
-        <div class="dispatch-item">
-          <span class="dispatch-label">TARIFF:</span>
-          <span id="val-tariff" class="dispatch-val tariff-std">OFF-PEAK NIGHT (0.75x)</span>
-        </div>
-        <div class="dispatch-item">
-          <span class="dispatch-label">WEATHER:</span>
-          <span id="val-weather" class="dispatch-val weather-tag">CLEAR SKIES</span>
-        </div>
-        <div class="dispatch-item">
-          <span class="dispatch-label">TARGET:</span>
-          <span class="dispatch-val"><span id="val-target-mw">10.00</span> MW</span>
-        </div>
-        <div class="dispatch-item">
-          <span class="dispatch-label">CONTRACT:</span>
-          <span id="val-contract-status" class="dispatch-val contract-miss">STANDBY</span>
-        </div>
-      </div>
-
-      <!-- EMERGENCY FAULT DIAGNOSTIC CONSOLE -->
+      <!-- COMBINED DISPATCH & EMERGENCY FAULT STRIP -->
       <div id="fault-bar" class="fault-bar">
         <div class="fault-info">
-          <span id="fault-badge" class="fault-badge ok">DIAGNOSTICS: NOMINAL</span>
-          <span id="fault-desc" class="fault-desc">All penstock screens, hydraulic servos, and grid tie breakers online.</span>
+          <span id="fault-badge" class="fault-badge ok">SYSTEMS OK</span>
+          <span id="fault-desc" class="fault-desc">Clock <strong id="val-grid-time">06:30</strong> | <strong id="val-tariff">OFF-PEAK (0.75x)</strong> | <strong id="val-weather">CLEAR</strong> | Target: <strong id="val-target-mw">8.0</strong> MW (<span id="val-contract-status">STANDBY</span>)</span>
         </div>
         <div class="fault-actions">
-          <button type="button" id="drill-fault-btn" class="drill-btn">SIMULATE FAULT DRILL</button>
+          <button type="button" id="drill-fault-btn" class="drill-btn">TEST FAULT</button>
           <button type="button" id="clear-fault-btn" class="clear-fault-btn hidden">CLEAR FAULT</button>
         </div>
       </div>
 
-      <!-- VISUALIZERS ROW: DAM SCHEMATIC + LIVE STRIP-CHART RECORDER -->
-      <div class="visualizers-grid">
+      <!-- TOP COCKPIT ROW: DAM CANVAS + STRIP CHART + QUICK CONTROLS -->
+      <div class="cockpit-main-grid">
         <div class="schematic-panel">
           <div class="schematic-header">
-            <span>LIVE HYDRO-STRUCTURAL SCHEMATIC</span>
-            <span class="schematic-tag">UNITS #01 &amp; #02</span>
+            <span>HYDRO DAM SCHEMATIC (UNITS #01 &amp; #02)</span>
+            <span class="schematic-tag">HEAD: <strong id="val-reservoir">65.0</strong>% | IN/OUT: <strong id="val-inflow">0</strong>/<strong id="val-outflow">0</strong> m³/s</span>
           </div>
-          <canvas id="dam-canvas" width="760" height="200" aria-label="Animated Dam Cross Section"></canvas>
+          <canvas id="dam-canvas" width="760" height="165" aria-label="Animated Dam Cross Section"></canvas>
         </div>
 
         <div class="schematic-panel">
           <div class="schematic-header">
-            <span>GRID DISPATCH STRIP-CHART (MW)</span>
-            <span class="chart-legend"><i class="leg-cyan"></i>ACTUAL &nbsp;<i class="leg-amber"></i>TARGET</span>
+            <span>POWER OUTPUT CHART (MW)</span>
+            <span class="chart-legend"><i class="leg-cyan"></i>MW &nbsp;<i class="leg-amber"></i>TARGET</span>
           </div>
-          <canvas id="telemetry-chart" width="460" height="200" aria-label="Live Megawatt Output Strip Chart"></canvas>
+          <canvas id="telemetry-chart" width="460" height="165" aria-label="Live Megawatt Output Strip Chart"></canvas>
         </div>
       </div>
 
-      <!-- LIVE TELEMETRY GAUGES -->
-      <div class="telemetry-grid">
+      <!-- COMPACT TELEMETRY STRIP -->
+      <div class="telemetry-grid compact-telemetry">
         <article class="telemetry-card">
-          <span class="card-title">COMBINED POWER OUTPUT</span>
+          <span class="card-title">POWER OUTPUT</span>
           <div class="card-readout"><span id="val-mw">0.00</span> <small>MW</small></div>
           <div class="meter-track"><div id="bar-mw" class="meter-fill"></div></div>
         </article>
 
         <article class="telemetry-card">
-          <span class="card-title">UNIT #01 / #02 RPM</span>
-          <div class="card-readout"><span id="val-rpm1">0</span> / <span id="val-rpm2">0</span> <small>RPM</small></div>
+          <span class="card-title">TURBINE RPM</span>
+          <div class="card-readout"><span id="val-rpm1">0</span> / <span id="val-rpm2">0</span></div>
           <div class="meter-track"><div id="bar-rpm" class="meter-fill"></div></div>
         </article>
 
         <article class="telemetry-card">
-          <span class="card-title">BEARING TEMP</span>
-          <div class="card-readout"><span id="val-temp">38.0</span> <small>°C</small></div>
+          <span class="card-title">TEMP / HEALTH</span>
+          <div class="card-readout"><span id="val-temp">38.0</span>°C | <span id="val-integrity">100</span>%</div>
           <div class="meter-track"><div id="bar-temp" class="meter-fill"></div></div>
         </article>
 
         <article class="telemetry-card">
-          <span class="card-title">MECHANICAL INTEGRITY</span>
-          <div class="card-readout"><span id="val-integrity">100.0</span> <small>%</small></div>
-          <div class="meter-track"><div id="bar-integrity" class="meter-fill" style="width: 100%;"></div></div>
-        </article>
-
-        <article class="telemetry-card">
-          <span class="card-title">RESERVOIR CAPACITY</span>
-          <div class="card-readout"><span id="val-reservoir">62.0</span> <small>%</small></div>
-          <div class="meter-track"><div id="bar-reservoir" class="meter-fill" style="width: 62%;"></div></div>
-        </article>
-
-        <article class="telemetry-card">
-          <span class="card-title">INFLOW / OUTFLOW</span>
-          <div class="card-readout"><span id="val-inflow">0.0</span> / <span id="val-outflow">0.0</span> <small>m³/s</small></div>
-          <div class="meter-track"><div id="bar-flow" class="meter-fill"></div></div>
-        </article>
-
-        <article class="telemetry-card">
-          <span class="card-title">PRESSURE / GRID FREQ</span>
-          <div class="card-readout"><span id="val-psi">0</span> <small>PSI</small> | <span id="val-hz">0.00</span> <small>Hz</small></div>
+          <span class="card-title">PRESSURE / HZ</span>
+          <div class="card-readout"><span id="val-psi">0</span> PSI | <span id="val-hz">0.0</span>Hz</div>
           <div class="meter-track"><div id="bar-hz" class="meter-fill"></div></div>
         </article>
 
         <article class="telemetry-card">
-          <span class="card-title">LEVEL ENERGY EXPORTED</span>
+          <span class="card-title">LEVEL EXPORT</span>
           <div class="card-readout"><span id="val-mwh">0.00</span> <small>MWh</small></div>
           <div class="meter-track"><div id="bar-mwh" class="meter-fill"></div></div>
         </article>
       </div>
 
-      <!-- DUAL PENSTOCK INTAKE VALVES, COOLING & SPILLWAY PANEL -->
-      <div class="actuator-panel">
+      <!-- TURBINE VALVES + AUXILIARY BUTTONS -->
+      <div class="actuator-panel compact-panel">
         <div class="actuator-header">
           <div>
-            <h2>DUAL PENSTOCK VALVES &amp; THERMAL COOLING</h2>
-            <p>Slide valves up or click BALANCED SYNC (65% / 65%) to spin turbines</p>
+            <h2>1. TURBINE WATER VALVES &amp; SAFETY CONTROLS</h2>
           </div>
           <div class="aux-controls">
-            <button type="button" id="cooling-btn" class="cooling-btn" aria-pressed="false">
-              COOLING LOOP: OFF
-            </button>
-            <button type="button" id="repair-btn" class="repair-btn" disabled>
-              OVERHAUL BEARINGS ($25)
-            </button>
-            <button type="button" id="spillway-btn" class="spillway-btn" aria-pressed="false">
-              SPILLWAY GATE: CLOSED
-            </button>
+            <button type="button" id="cooling-btn" class="cooling-btn" aria-pressed="false">COOLING: OFF</button>
+            <button type="button" id="repair-btn" class="repair-btn" disabled>REPAIR ($25)</button>
+            <button type="button" id="spillway-btn" class="spillway-btn" aria-pressed="false">SPILLWAY: CLOSED</button>
           </div>
         </div>
 
@@ -263,89 +233,83 @@
         </div>
 
         <div class="preset-buttons">
-          <button type="button" class="preset-btn" data-v1="0" data-v2="0">EMERGENCY SCRAM (0% / 0%)</button>
-          <button type="button" class="preset-btn" data-v1="50" data-v2="0">SINGLE UNIT (50% / 0%)</button>
-          <button type="button" class="preset-btn" data-v1="65" data-v2="65">BALANCED SYNC (65% / 65%)</button>
-          <button type="button" class="preset-btn warn" data-v1="100" data-v2="100">DUAL OVERDRIVE (100%)</button>
+          <button type="button" class="preset-btn" data-v1="0" data-v2="0">STOP ALL (0%)</button>
+          <button type="button" class="preset-btn" data-v1="50" data-v2="0">1 TURBINE (50%)</button>
+          <button type="button" class="preset-btn highlight-preset" data-v1="65" data-v2="65">BALANCED SYNC (65% / 65%)</button>
+          <button type="button" class="preset-btn warn" data-v1="100" data-v2="100">MAX OVERDRIVE (100%)</button>
         </div>
       </div>
 
-      <!-- HIGH-VOLTAGE SUBSTATION & TRANSFORMER LOAD ROUTING -->
-      <div class="substation-panel">
-        <div class="substation-header">
-          <div>
-            <h2>230kV SUBSTATION &amp; FEEDER LOAD ROUTING</h2>
-            <p id="substation-status">BALANCED DISTRIBUTION</p>
+      <!-- BOTTOM SPLIT ROW: SUBSTATION FEEDERS + UPGRADE BAY -->
+      <div class="bottom-systems-grid">
+        <div class="substation-panel compact-panel">
+          <div class="substation-header">
+            <div>
+              <h2>2. GRID POWER ROUTING (<span id="val-bus-kv">0.0</span> kV)</h2>
+              <p id="substation-status">BALANCED DISTRIBUTION</p>
+            </div>
           </div>
-          <div class="bus-voltage-badge">STEP-UP BUS: <span id="val-bus-kv">0.0</span> kV</div>
-        </div>
 
-        <div class="feeder-grid">
-          <button type="button" class="feeder-card active" data-feeder="municipal" aria-pressed="true">
-            <div class="feeder-top">
-              <strong>MUNICIPAL &amp; HOSPITAL</strong>
-              <span id="state-municipal" class="feeder-pill on">ENERGIZED</span>
-            </div>
-            <p>Priority civic load (Keep online to avoid -20% penalty)</p>
-            <span class="feeder-load">LOAD: <span id="load-municipal">0.00</span> MW</span>
-          </button>
+          <div class="feeder-grid">
+            <button type="button" class="feeder-card active" data-feeder="municipal" aria-pressed="true">
+              <div class="feeder-top">
+                <strong>CITY &amp; HOSPITAL</strong>
+                <span id="state-municipal" class="feeder-pill on">ON</span>
+              </div>
+              <span class="feeder-load"><span id="load-municipal">0.00</span> MW</span>
+            </button>
 
-          <button type="button" class="feeder-card active" data-feeder="residential" aria-pressed="true">
-            <div class="feeder-top">
-              <strong>RESIDENTIAL DISTRICT</strong>
-              <span id="state-residential" class="feeder-pill on">ENERGIZED</span>
-            </div>
-            <p>Standard regional distribution feeder (1.0x rate)</p>
-            <span class="feeder-load">LOAD: <span id="load-residential">0.00</span> MW</span>
-          </button>
+            <button type="button" class="feeder-card active" data-feeder="residential" aria-pressed="true">
+              <div class="feeder-top">
+                <strong>RESIDENTIAL</strong>
+                <span id="state-residential" class="feeder-pill on">ON</span>
+              </div>
+              <span class="feeder-load"><span id="load-residential">0.00</span> MW</span>
+            </button>
 
-          <button type="button" class="feeder-card" data-feeder="industrial" aria-pressed="false">
-            <div class="feeder-top">
-              <strong>HEAVY SMELTER BUS</strong>
-              <span id="state-industrial" class="feeder-pill off">ISOLATED</span>
-            </div>
-            <p>+25% revenue bonus when generation is 8.0+ MW</p>
-            <span class="feeder-load">LOAD: <span id="load-industrial">0.00</span> MW</span>
-          </button>
-        </div>
-      </div>
-
-      <!-- ENGINEERING UPGRADE BAY -->
-      <div class="upgrade-panel">
-        <div class="upgrade-header">
-          <div>
-            <h2>ENGINEERING UPGRADE BAY (PERSISTENT CAREER)</h2>
-            <span>Upgrades &amp; unlocked levels auto-save to your operator profile</span>
+            <button type="button" class="feeder-card" data-feeder="industrial" aria-pressed="false">
+              <div class="feeder-top">
+                <strong>SMELTER (+25% $)</strong>
+                <span id="state-industrial" class="feeder-pill off">OFF</span>
+              </div>
+              <span class="feeder-load"><span id="load-industrial">0.00</span> MW (8+ MW)</span>
+            </button>
           </div>
-          <button type="button" id="reset-career-btn" class="drill-btn">RESET CAREER SAVE</button>
         </div>
-        <div class="upgrade-grid">
-          <button type="button" class="upgrade-card" data-upgrade="runnerLevel">
-            <div class="upg-top">
-              <strong>HYDRO-RUNNER BLADES</strong>
-              <span id="lvl-runnerLevel" class="upg-lvl">LV 0/3</span>
-            </div>
-            <p>+12% MW Output Efficiency</p>
-            <span id="cost-runnerLevel" class="upg-cost">COST: $120</span>
-          </button>
 
-          <button type="button" class="upgrade-card" data-upgrade="governorLevel">
-            <div class="upg-top">
-              <strong>MAGNETIC GOVERNOR</strong>
-              <span id="lvl-governorLevel" class="upg-lvl">LV 0/3</span>
+        <div class="upgrade-panel compact-panel">
+          <div class="upgrade-header">
+            <div>
+              <h2>3. HARDWARE UPGRADES (AUTO-SAVED)</h2>
+              <span>Lights up in green when you earn enough $</span>
             </div>
-            <p>+400 Safe Max RPM Ceiling</p>
-            <span id="cost-governorLevel" class="upg-cost">COST: $100</span>
-          </button>
+            <button type="button" id="reset-career-btn" class="drill-btn">RESET SAVE</button>
+          </div>
+          <div class="upgrade-grid">
+            <button type="button" class="upgrade-card" data-upgrade="runnerLevel">
+              <div class="upg-top">
+                <strong>BLADES (+12% MW)</strong>
+                <span id="lvl-runnerLevel" class="upg-lvl">LV 0/3</span>
+              </div>
+              <span id="cost-runnerLevel" class="upg-cost">COST: $120</span>
+            </button>
 
-          <button type="button" class="upgrade-card" data-upgrade="spillwayLevel">
-            <div class="upg-top">
-              <strong>HYDRAULIC SPILLWAY</strong>
-              <span id="lvl-spillwayLevel" class="upg-lvl">LV 0/3</span>
-            </div>
-            <p>+55 m³/s Flood Release Rate</p>
-            <span id="cost-spillwayLevel" class="upg-cost">COST: $90</span>
-          </button>
+            <button type="button" class="upgrade-card" data-upgrade="governorLevel">
+              <div class="upg-top">
+                <strong>GOVERNOR (+RPM)</strong>
+                <span id="lvl-governorLevel" class="upg-lvl">LV 0/3</span>
+              </div>
+              <span id="cost-governorLevel" class="upg-cost">COST: $100</span>
+            </button>
+
+            <button type="button" class="upgrade-card" data-upgrade="spillwayLevel">
+              <div class="upg-top">
+                <strong>SPILLWAY (+FLOW)</strong>
+                <span id="lvl-spillwayLevel" class="upg-lvl">LV 0/3</span>
+              </div>
+              <span id="cost-spillwayLevel" class="upg-cost">COST: $90</span>
+            </button>
+          </div>
         </div>
       </div>
     </section>

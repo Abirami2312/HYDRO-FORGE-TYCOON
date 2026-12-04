@@ -42,12 +42,15 @@ class HydroApp {
     this.clearFaultBtn = document.getElementById('clear-fault-btn');
     this.resetCareerBtn = document.getElementById('reset-career-btn');
     this.nextLevelBtn = document.getElementById('next-level-btn');
+    this.resultModal = document.getElementById('result-modal');
+    this.modalRetryBtn = document.getElementById('modal-retry-btn');
+    this.modalNextBtn = document.getElementById('modal-next-btn');
 
     this.activeSession = null;
     this.careerProfile = null;
     this.currentLevelCfg = CAMPAIGN_LEVELS[0];
     this.levelRemainingSec = 180;
-    this.levelCompleted = false;
+    this.levelEnded = false;
     this.autoSaveTimer = 0;
     this.valve1Percent = 0;
     this.valve2Percent = 0;
@@ -90,7 +93,7 @@ class HydroApp {
       this.setValves(this.valve1Percent, Number(e.target.value));
     });
 
-    document.querySelectorAll('.preset-btn').forEach((btn) => {
+    document.querySelectorAll('.preset-btn[data-v1]').forEach((btn) => {
       btn.addEventListener('click', () => {
         this.sound.playClick(580);
         this.setValves(Number(btn.dataset.v1), Number(btn.dataset.v2));
@@ -128,12 +131,19 @@ class HydroApp {
       }
     });
 
-    this.nextLevelBtn.addEventListener('click', () => {
+    const launchNext = () => {
       const nextNum = Math.min(8, this.currentLevelCfg.level + 1);
       const nextCfg = getLevelConfig(nextNum);
       this.activeSession.sector = nextCfg.code;
       SessionManager.saveSession(this.activeSession);
       this.sound.playClick(980);
+      this.enterGame(this.activeSession, true);
+    };
+
+    this.nextLevelBtn.addEventListener('click', launchNext);
+    this.modalNextBtn.addEventListener('click', launchNext);
+    this.modalRetryBtn.addEventListener('click', () => {
+      this.sound.playClick(620);
       this.enterGame(this.activeSession, true);
     });
 
@@ -211,6 +221,55 @@ class HydroApp {
     CareerStorage.saveProfile(this.activeSession.operatorId, this.careerProfile);
   }
 
+  showResultModal(isVictory, earnedVal, mwhVal, integrityVal) {
+    const card = this.resultModal.querySelector('.result-card');
+    card.classList.toggle('failed', !isVictory);
+
+    let stars = '☆ ☆ ☆';
+    if (isVictory) {
+      const timeRatio = this.levelRemainingSec / this.currentLevelCfg.timeLimitSec;
+      if (timeRatio >= 0.3 && integrityVal >= 85) stars = '★ ★ ★';
+      else if (timeRatio >= 0.1 || integrityVal >= 65) stars = '★ ★ ☆';
+      else stars = '★ ☆ ☆';
+    }
+
+    document.getElementById('modal-stars').textContent = stars;
+    document.getElementById('modal-title').textContent = isVictory
+      ? `LEVEL 0${this.currentLevelCfg.level} CLEARED!`
+      : `LEVEL 0${this.currentLevelCfg.level} TIME EXPIRED`;
+    document.getElementById('modal-subtitle').textContent = isVictory
+      ? (this.currentLevelCfg.level < 8
+          ? `Level 0${this.currentLevelCfg.level + 1} is now unlocked!`
+          : 'All 8 levels mastered! You are Chief Hydro-Grid Director.')
+      : 'Keep turbines spinning at 65% and clear faults quickly to hit both goals.';
+    document.getElementById('modal-earned').textContent = `$${earnedVal.toFixed(2)} / $${this.currentLevelCfg.goalRevenue}`;
+    document.getElementById('modal-mwh').textContent = `${mwhVal.toFixed(2)} / ${this.currentLevelCfg.goalMwh.toFixed(2)}`;
+
+    const mins = String(Math.floor(this.levelRemainingSec / 60)).padStart(2, '0');
+    const secs = String(Math.floor(this.levelRemainingSec % 60)).padStart(2, '0');
+    document.getElementById('modal-time').textContent = `${mins}:${secs}`;
+
+    this.modalNextBtn.classList.toggle('hidden', !isVictory || this.currentLevelCfg.level >= 8);
+    this.resultModal.classList.remove('hidden');
+  }
+
+  updateCoachHint(faultState, resData, boostedMw, balance) {
+    const coachEl = document.getElementById('coach-hint');
+    if (faultState.activeFault) {
+      coachEl.textContent = `EMERGENCY! Click the red "${faultState.activeFault.actionLabel}" button on the right!`;
+    } else if (this.valve1Percent === 0 && this.valve2Percent === 0) {
+      coachEl.textContent = 'Step 1: Click "BALANCED SYNC (65% / 65%)" below to spin both turbines!';
+    } else if (Number(resData.levelPercent) >= 88 && !resData.spillwayOpen) {
+      coachEl.textContent = 'Reservoir full! Click "SPILLWAY: CLOSED" to release excess water.';
+    } else if (Number(boostedMw) >= 8.0 && !this.substation.feeders.industrial) {
+      coachEl.textContent = 'Output > 8 MW! Click "SMELTER (+25% $)" in Section 2 for +25% bonus money!';
+    } else if (balance >= 90 && this.gridEvents.upgrades.spillwayLevel === 0) {
+      coachEl.textContent = 'You have $90+! Click a green upgrade card in Section 3 to boost your dam!';
+    } else {
+      coachEl.textContent = 'Turbines running smoothly! Earn $ & MWh to reach the level goal.';
+    }
+  }
+
   syncAudioUI(isLive) {
     this.audioBtn.classList.toggle('active', isLive);
     this.audioBtn.setAttribute('aria-pressed', String(isLive));
@@ -229,32 +288,29 @@ class HydroApp {
   syncSpillwayUI(isOpen) {
     this.spillwayBtn.classList.toggle('open', isOpen);
     this.spillwayBtn.setAttribute('aria-pressed', String(isOpen));
-    this.spillwayBtn.textContent = isOpen ? 'SPILLWAY GATE: OPEN' : 'SPILLWAY GATE: CLOSED';
+    this.spillwayBtn.textContent = isOpen ? 'SPILLWAY: OPEN' : 'SPILLWAY: CLOSED';
   }
 
   syncCoolingUI(isActive) {
     this.coolingBtn.classList.toggle('active', isActive);
     this.coolingBtn.setAttribute('aria-pressed', String(isActive));
-    this.coolingBtn.textContent = isActive ? 'COOLING LOOP: ON' : 'COOLING LOOP: OFF';
+    this.coolingBtn.textContent = isActive ? 'COOLING: ON' : 'COOLING: OFF';
   }
 
   syncFaultUI(activeFault) {
     const bar = document.getElementById('fault-bar');
     const badge = document.getElementById('fault-badge');
-    const desc = document.getElementById('fault-desc');
 
     if (activeFault) {
       bar.classList.add('fault-active');
       badge.className = 'fault-badge trip';
       badge.textContent = `FAULT: ${activeFault.title}`;
-      desc.textContent = activeFault.detail;
       this.clearFaultBtn.textContent = activeFault.actionLabel;
       this.clearFaultBtn.classList.remove('hidden');
     } else {
       bar.classList.remove('fault-active');
       badge.className = 'fault-badge ok';
-      badge.textContent = 'DIAGNOSTICS: NOMINAL';
-      desc.textContent = 'All penstock screens, hydraulic servos, and grid tie breakers online.';
+      badge.textContent = 'SYSTEMS OK';
       this.clearFaultBtn.classList.add('hidden');
     }
   }
@@ -271,7 +327,7 @@ class HydroApp {
 
       card.classList.toggle('active', isOn);
       card.setAttribute('aria-pressed', String(isOn));
-      pill.textContent = isOn ? 'ENERGIZED' : 'ISOLATED';
+      pill.textContent = isOn ? 'ON' : 'OFF';
       pill.className = `feeder-pill ${isOn ? 'on' : 'off'}`;
       loadEl.textContent = isOn ? subState.perFeederMw : '0.00';
     });
@@ -286,7 +342,7 @@ class HydroApp {
       document.getElementById(`lvl-${type}`).textContent = `LV ${lvl}/3`;
 
       if (lvl >= 3) {
-        document.getElementById(`cost-${type}`).textContent = 'MAXED OUT';
+        document.getElementById(`cost-${type}`).textContent = 'MAXED';
         btn.disabled = true;
       } else {
         document.getElementById(`cost-${type}`).textContent = `COST: $${cost}`;
@@ -321,7 +377,7 @@ class HydroApp {
     this.careerProfile = CareerStorage.loadProfile(session.operatorId);
     this.currentLevelCfg = getLevelConfig(session.sector);
     this.levelRemainingSec = this.currentLevelCfg.timeLimitSec;
-    this.levelCompleted = false;
+    this.levelEnded = false;
     this.rpm1 = 0;
     this.rpm2 = 0;
 
@@ -339,9 +395,9 @@ class HydroApp {
     this.syncFaultUI(null);
     this.refreshUpgradeUI();
 
+    this.resultModal.classList.add('hidden');
     document.getElementById('mission-bar').classList.remove('completed');
-    document.getElementById('mission-title').textContent = this.currentLevelCfg.name.toUpperCase();
-    document.getElementById('mission-briefing').textContent = this.currentLevelCfg.briefing;
+    document.getElementById('mission-title').textContent = `LVL 0${this.currentLevelCfg.level}`;
     this.nextLevelBtn.classList.add('hidden');
 
     if (skipAnimation) {
@@ -358,7 +414,7 @@ class HydroApp {
   }
 
   updateSimulation(deltaSeconds) {
-    if (!this.activeSession) return;
+    if (!this.activeSession || this.levelEnded) return;
 
     this.autoSaveTimer += deltaSeconds;
     if (this.autoSaveTimer >= 5) {
@@ -366,9 +422,7 @@ class HydroApp {
       this.persistCareer();
     }
 
-    if (!this.levelCompleted && this.levelRemainingSec > 0) {
-      this.levelRemainingSec = Math.max(0, this.levelRemainingSec - deltaSeconds);
-    }
+    this.levelRemainingSec = Math.max(0, this.levelRemainingSec - deltaSeconds);
     const remMins = String(Math.floor(this.levelRemainingSec / 60)).padStart(2, '0');
     const remSecs = String(Math.floor(this.levelRemainingSec % 60)).padStart(2, '0');
     document.getElementById('hud-timer').textContent = `${remMins}:${remSecs}`;
@@ -407,16 +461,14 @@ class HydroApp {
     this.syncSubstationUI(subState);
 
     const effectiveStatus = maint.thermalTripped
-      ? 'THERMAL TRIP SCRAM'
+      ? 'THERMAL SCRAM'
       : faultState.activeFault
       ? 'FAULT INTERLOCK'
       : bank.anyOverspeed
-      ? 'OVERSPEED WARNING'
+      ? 'OVERSPEED'
       : (this.rpm1 === 0 && this.rpm2 === 0)
-      ? 'IDLE / STANDBY'
-      : Number(boostedMw) < 5
-      ? 'LOW OUTPUT'
-      : 'OPTIMAL';
+      ? 'STANDBY'
+      : 'ONLINE';
 
     const dispatch = this.gridEvents.update(boostedMw, this.currentLevelCfg.code, deltaSeconds);
     const combinedPayoutMult = dispatch.bonusRate * clock.tariffMultiplier * subState.routeMultiplier;
@@ -433,22 +485,17 @@ class HydroApp {
       }
     );
 
-    // Check Campaign Level Win Goals
     const earnedVal = Number(resData.levelEarned);
     const mwhVal = Number(resData.levelMwh);
     document.getElementById('goal-rev-progress').textContent =
       `$${Math.floor(earnedVal)} / $${this.currentLevelCfg.goalRevenue}`;
     document.getElementById('goal-mwh-progress').textContent =
-      `${mwhVal.toFixed(2)} / ${this.currentLevelCfg.goalMwh.toFixed(2)} MWh`;
+      `${mwhVal.toFixed(2)} / ${this.currentLevelCfg.goalMwh.toFixed(2)}`;
 
-    if (!this.levelCompleted && earnedVal >= this.currentLevelCfg.goalRevenue && mwhVal >= this.currentLevelCfg.goalMwh) {
-      this.levelCompleted = true;
+    // Victory or Timer-Expired Check
+    if (earnedVal >= this.currentLevelCfg.goalRevenue && mwhVal >= this.currentLevelCfg.goalMwh) {
+      this.levelEnded = true;
       document.getElementById('mission-bar').classList.add('completed');
-      document.getElementById('mission-briefing').textContent =
-        this.currentLevelCfg.level < 8
-          ? `LEVEL 0${this.currentLevelCfg.level} CLEARED! Level 0${this.currentLevelCfg.level + 1} is now unlocked.`
-          : 'ALL 8 CAMPAIGN LEVELS CLEARED! You are Chief Hydro-Grid Director.';
-
       if (!this.careerProfile.completedLevels.includes(this.currentLevelCfg.level)) {
         this.careerProfile.completedLevels.push(this.currentLevelCfg.level);
       }
@@ -458,14 +505,24 @@ class HydroApp {
       }
       this.persistCareer();
       this.sound.playClick(1040);
+      this.showResultModal(true, earnedVal, mwhVal, Number(maint.integrityPercent));
+      return;
     }
 
+    if (this.levelRemainingSec === 0) {
+      this.levelEnded = true;
+      this.sound.playAlarmPulse();
+      this.showResultModal(false, earnedVal, mwhVal, Number(maint.integrityPercent));
+      return;
+    }
+
+    this.updateCoachHint(faultState, resData, boostedMw, this.reservoir.getAvailableBalance());
+
     document.getElementById('val-grid-time').textContent = clock.formattedTime;
-    const tariffEl = document.getElementById('val-tariff');
-    tariffEl.textContent = clock.periodLabel;
-    tariffEl.className = `dispatch-val ${
-      clock.periodId === 'PEAK' ? 'tariff-peak' : clock.periodId === 'OFFPEAK' ? 'tariff-offpeak' : ''
-    }`;
+    document.getElementById('val-tariff').textContent = clock.periodLabel;
+    document.getElementById('val-weather').textContent = dispatch.weatherLabel;
+    document.getElementById('val-target-mw').textContent = dispatch.targetMw;
+    document.getElementById('val-contract-status').textContent = dispatch.isMatched ? '+50% MATCH' : 'STANDBY';
 
     document.getElementById('val-mw').textContent = boostedMw;
     document.getElementById('val-rpm1').textContent = this.rpm1;
@@ -474,15 +531,6 @@ class HydroApp {
     document.getElementById('val-integrity').textContent = maint.integrityPercent;
     document.getElementById('val-psi').textContent = bank.pressurePsi;
     document.getElementById('val-hz').textContent = bank.gridHz;
-
-    const weatherEl = document.getElementById('val-weather');
-    weatherEl.textContent = dispatch.weatherLabel;
-    weatherEl.classList.toggle('storm', dispatch.weatherId !== 'CLEAR');
-
-    document.getElementById('val-target-mw').textContent = dispatch.targetMw;
-    const contractEl = document.getElementById('val-contract-status');
-    contractEl.textContent = dispatch.isMatched ? 'MATCHED (+50%)' : 'UNMATCHED';
-    contractEl.className = `dispatch-val ${dispatch.isMatched ? 'contract-active' : 'contract-miss'}`;
 
     document.getElementById('val-reservoir').textContent = resData.levelPercent;
     document.getElementById('val-inflow').textContent = resData.riverInflow;
@@ -495,9 +543,7 @@ class HydroApp {
     statusEl.textContent = effectiveStatus;
     statusEl.classList.toggle('warning', isCritical);
 
-    const activeAlert = this.levelRemainingSec === 0 && !this.levelCompleted
-      ? 'SHIFT TIME EXPIRED — CLICK SAVE & EXIT TO RETRY LEVEL'
-      : (maint.thermalAlert || resData.alert);
+    const activeAlert = maint.thermalAlert || resData.alert;
     const alertEl = document.getElementById('reservoir-alert');
     if (activeAlert) {
       alertEl.textContent = activeAlert;
@@ -516,20 +562,11 @@ class HydroApp {
     tempBar.style.width = `${Math.min(100, (Number(maint.bearingTempC) / 120) * 100)}%`;
     tempBar.classList.toggle('danger', Number(maint.bearingTempC) >= 95);
 
-    const intBar = document.getElementById('bar-integrity');
-    intBar.style.width = `${maint.integrityPercent}%`;
-    intBar.classList.toggle('danger', Number(maint.integrityPercent) <= 45);
-
-    const resBar = document.getElementById('bar-reservoir');
-    resBar.style.width = `${resData.levelPercent}%`;
-    resBar.classList.toggle('danger', Number(resData.levelPercent) >= 90 || Number(resData.levelPercent) <= 15);
-
-    document.getElementById('bar-flow').style.width = `${Math.min(100, (Number(resData.totalOutflow) / 400) * 100)}%`;
     document.getElementById('bar-hz').style.width = `${Math.min(100, (Number(bank.gridHz) / 65) * 100)}%`;
     document.getElementById('bar-mwh').style.width = `${Math.min(100, (mwhVal / this.currentLevelCfg.goalMwh) * 100)}%`;
 
     const balance = this.reservoir.getAvailableBalance();
-    this.repairBtn.textContent = `OVERHAUL BEARINGS ($${maint.repairCost})`;
+    this.repairBtn.textContent = `REPAIR ($${maint.repairCost})`;
     this.repairBtn.disabled = (Number(maint.wearPercent) < 5 && !maint.thermalTripped) || balance < maint.repairCost;
 
     this.refreshUpgradeUI();
