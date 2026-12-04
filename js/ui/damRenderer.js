@@ -5,155 +5,190 @@ export class DamRenderer {
     this.angle1 = 0;
     this.angle2 = 0;
     this.flowOffset = 0;
-    this.wavePhase = 0;
+    this.clickHandlers = null;
+    this.bindCanvasClicks();
   }
 
-  drawRunner(ctx, x, y, angle, isOverspeed, label) {
-    ctx.beginPath();
-    ctx.arc(x, y, 24, 0, Math.PI * 2);
-    ctx.strokeStyle = isOverspeed ? '#ff3d00' : '#00e5ff';
-    ctx.lineWidth = 3;
-    ctx.stroke();
+  setClickHandlers(handlers) {
+    this.clickHandlers = handlers;
+  }
 
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.rotate(angle);
-    ctx.strokeStyle = isOverspeed ? '#ff3d00' : '#ffb300';
-    ctx.lineWidth = 2.5;
-    for (let i = 0; i < 6; i++) {
-      ctx.rotate(Math.PI / 3);
-      ctx.beginPath();
-      ctx.moveTo(0, 0);
-      ctx.lineTo(19, 0);
-      ctx.stroke();
-    }
-    ctx.restore();
+  bindCanvasClicks() {
+    if (!this.canvas) return;
+    this.canvas.style.cursor = 'pointer';
+    this.canvas.title = 'Click Turbines #01/#02 to toggle intake, or Spillway Crest to toggle flood gate';
 
-    ctx.fillStyle = '#8fa3b8';
-    ctx.font = '10px Consolas, monospace';
-    ctx.fillText(label, x - 26, y - 31);
+    this.canvas.addEventListener('click', (e) => {
+      if (!this.clickHandlers) return;
+      const rect = this.canvas.getBoundingClientRect();
+      const scaleX = this.canvas.width / rect.width;
+      const scaleY = this.canvas.height / rect.height;
+      const x = (e.clientX - rect.left) * scaleX;
+      const y = (e.clientY - rect.top) * scaleY;
+
+      const damX = 270;
+      // Spillway crest hit zone
+      if (x >= damX - 10 && x <= damX + 95 && y <= 75) {
+        this.clickHandlers.onToggleSpillway?.();
+        return;
+      }
+      // Turbine #01 hit zone
+      if (Math.hypot(x - (damX + 128), y - 100) <= 32) {
+        this.clickHandlers.onToggleUnit1?.();
+        return;
+      }
+      // Turbine #02 hit zone
+      if (Math.hypot(x - (damX + 128), y - 156) <= 32) {
+        this.clickHandlers.onToggleUnit2?.();
+      }
+    });
   }
 
   render(state, deltaSeconds) {
-    if (!this.ctx || !this.canvas) return;
-    const { ctx, canvas } = this;
-    const w = canvas.width;
-    const h = canvas.height;
+    if (!this.ctx) return;
+    const { width, height } = this.canvas;
+    const ctx = this.ctx;
 
-    this.angle1 += ((state.rpm1 || 0) / 60) * Math.PI * 2 * deltaSeconds * 0.15;
-    this.angle2 += ((state.rpm2 || 0) / 60) * Math.PI * 2 * deltaSeconds * 0.15;
-    const combinedValve = (state.valve1 + state.valve2) / 2;
-    this.flowOffset = (this.flowOffset + combinedValve * 2.2 * deltaSeconds) % 28;
-    this.wavePhase += 2.6 * deltaSeconds;
+    const r1 = Number(state.rpm1) || 0;
+    const r2 = Number(state.rpm2) || 0;
+    const daylight = state.daylight ?? 1.0;
 
-    ctx.clearRect(0, 0, w, h);
+    this.angle1 = (this.angle1 + (r1 / 60) * Math.PI * 2 * deltaSeconds * 0.25) % (Math.PI * 2);
+    this.angle2 = (this.angle2 + (r2 / 60) * Math.PI * 2 * deltaSeconds * 0.25) % (Math.PI * 2);
+    this.flowOffset = (this.flowOffset + ((Number(state.valve1) + Number(state.valve2)) * 1.1) * deltaSeconds) % 24;
 
-    // Dynamic Day/Night Sky Gradient
-    const day = state.daylight ?? 0.5;
-    const skyGrad = ctx.createLinearGradient(0, 0, 0, h - 22);
-    const topR = Math.round(6 + day * 16);
-    const topG = Math.round(12 + day * 36);
-    const topB = Math.round(20 + day * 58);
-    skyGrad.addColorStop(0, `rgb(${topR}, ${topG}, ${topB})`);
-    skyGrad.addColorStop(1, '#070e15');
+    ctx.clearRect(0, 0, width, height);
+
+    // Dynamic Day / Dusk / Night Sky Backdrop
+    const skyTop = daylight > 0.65 ? '#0f273d' : daylight > 0.35 ? '#1b1d36' : '#050911';
+    const skyBot = daylight > 0.65 ? '#183d59' : daylight > 0.35 ? '#2d233c' : '#09111a';
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, height);
+    skyGrad.addColorStop(0, skyTop);
+    skyGrad.addColorStop(1, skyBot);
     ctx.fillStyle = skyGrad;
-    ctx.fillRect(0, 0, w, h);
+    ctx.fillRect(0, 0, width, height);
 
-    // Stars visible during night/twilight
-    if (day < 0.45) {
-      ctx.fillStyle = `rgba(224, 244, 255, ${(0.45 - day) * 1.4})`;
-      [[42, 34], [118, 22], [195, 41], [250, 18], [470, 28], [610, 20], [715, 36]].forEach(([sx, sy]) => {
+    // Moon / Stars at Night
+    if (daylight < 0.45) {
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
+      [[55, 24], [120, 18], [190, 32], [540, 22], [630, 35], [705, 19]].forEach(([sx, sy]) => {
         ctx.fillRect(sx, sy, 2, 2);
       });
     }
 
-    // Reservoir Water Basin
-    const waterRatio = Math.max(0.05, Math.min(1, state.levelPercent / 100));
-    const maxWaterHeight = h - 42;
-    const waterTopY = h - 22 - waterRatio * maxWaterHeight;
+    const damX = 270;
+    const damTopY = 26;
+    const floorY = height - 18;
 
-    const waterGrad = ctx.createLinearGradient(0, waterTopY, 0, h - 22);
+    // 1. Upstream Reservoir Water
+    const maxWaterH = floorY - damTopY - 6;
+    const waterH = Math.max(8, (Number(state.levelPercent) / 100) * maxWaterH);
+    const waterY = floorY - waterH;
+
+    const waterGrad = ctx.createLinearGradient(0, waterY, 0, floorY);
     waterGrad.addColorStop(0, 'rgba(0, 229, 255, 0.58)');
-    waterGrad.addColorStop(1, 'rgba(0, 95, 145, 0.88)');
+    waterGrad.addColorStop(1, 'rgba(2, 136, 209, 0.85)');
     ctx.fillStyle = waterGrad;
+    ctx.fillRect(16, waterY, damX - 16, waterH);
 
-    ctx.beginPath();
-    ctx.moveTo(0, h - 22);
-    ctx.lineTo(0, waterTopY);
-    for (let x = 0; x <= 290; x += 10) {
-      ctx.lineTo(x, waterTopY + Math.sin(x * 0.04 + this.wavePhase) * 3);
-    }
-    ctx.lineTo(290, h - 22);
-    ctx.closePath();
-    ctx.fill();
-
-    // Concrete Dam Wall
-    ctx.fillStyle = '#1e2c3a';
-    ctx.strokeStyle = '#385068';
+    ctx.strokeStyle = '#00e5ff';
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.moveTo(275, h - 22);
-    ctx.lineTo(290, 26);
-    ctx.lineTo(345, 26);
-    ctx.lineTo(415, h - 22);
+    ctx.moveTo(16, waterY);
+    ctx.lineTo(damX, waterY);
+    ctx.stroke();
+
+    // 2. Concrete Dam Wall
+    ctx.fillStyle = '#263442';
+    ctx.strokeStyle = '#455a6e';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(damX, damTopY);
+    ctx.lineTo(damX + 46, damTopY);
+    ctx.lineTo(damX + 95, floorY);
+    ctx.lineTo(damX, floorY);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
 
-    // Main Penstock Manifold
-    ctx.strokeStyle = '#4a6580';
-    ctx.lineWidth = 16;
-    ctx.beginPath();
-    ctx.moveTo(275, h - 55);
-    ctx.lineTo(655, h - 55);
-    ctx.stroke();
+    // 3. Spillway Crest Discharge (Clickable)
+    ctx.fillStyle = state.spillwayOpen ? '#ffb300' : '#4a6075';
+    ctx.font = 'bold 9px monospace';
+    ctx.fillText(state.spillwayOpen ? '[SPILLWAY: OPEN]' : '[SPILLWAY: CLICK]', damX - 6, damTopY - 7);
 
-    if (combinedValve > 0 && state.levelPercent > 2) {
-      ctx.strokeStyle = '#00e5ff';
-      ctx.lineWidth = 7;
-      ctx.setLineDash([12, 16]);
-      ctx.lineDashOffset = -this.flowOffset;
-      ctx.beginPath();
-      ctx.moveTo(275, h - 55);
-      ctx.lineTo(655, h - 55);
-      ctx.stroke();
-      ctx.setLineDash([]);
-    }
-
-    // Spillway Cascade
     if (state.spillwayOpen) {
-      ctx.strokeStyle = 'rgba(0, 229, 255, 0.78)';
-      ctx.lineWidth = 9;
-      ctx.setLineDash([10, 10]);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+      ctx.lineWidth = 4;
+      ctx.setLineDash([8, 6]);
       ctx.lineDashOffset = -this.flowOffset * 1.6;
       ctx.beginPath();
-      ctx.moveTo(345, 32);
-      ctx.quadraticCurveTo(405, 45, 435, h - 22);
+      ctx.moveTo(damX + 42, damTopY + 6);
+      ctx.quadraticCurveTo(damX + 95, damTopY + 25, damX + 125, floorY - 8);
       ctx.stroke();
       ctx.setLineDash([]);
     }
 
-    // Dual-Turbine Powerhouse
-    ctx.fillStyle = '#14202b';
-    ctx.strokeStyle = '#385068';
-    ctx.lineWidth = 2;
-    ctx.fillRect(485, h - 122, 245, 100);
-    ctx.strokeRect(485, h - 122, 245, 100);
+    // 4. Dual Penstock Pipes & Turbines (Clickable)
+    const units = [
+      { y: 100, valve: Number(state.valve1), angle: this.angle1, over: state.over1, label: '#01' },
+      { y: 156, valve: Number(state.valve2), angle: this.angle2, over: state.over2, label: '#02' }
+    ];
 
-    this.drawRunner(ctx, 545, h - 65, this.angle1, state.over1, `U1: ${state.rpm1}`);
-    this.drawRunner(ctx, 665, h - 65, this.angle2, state.over2, `U2: ${state.rpm2}`);
+    units.forEach((u) => {
+      ctx.fillStyle = '#121b24';
+      ctx.fillRect(damX - 8, u.y - 7, 135, 14);
 
-    // Tailrace & Ground
-    ctx.fillStyle = 'rgba(0, 180, 220, 0.45)';
-    ctx.fillRect(415, h - 34, w - 415, 12);
+      if (u.valve > 0) {
+        ctx.strokeStyle = '#00e5ff';
+        ctx.lineWidth = Math.max(2, (u.valve / 100) * 9);
+        ctx.setLineDash([12, 12]);
+        ctx.lineDashOffset = -this.flowOffset;
+        ctx.beginPath();
+        ctx.moveTo(damX - 4, u.y);
+        ctx.lineTo(damX + 122, u.y);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      const turbX = damX + 128;
+      ctx.fillStyle = '#19242e';
+      ctx.strokeStyle = u.over ? '#ff3d00' : '#ffb300';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(turbX, u.y, 21, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.save();
+      ctx.translate(turbX, u.y);
+      ctx.rotate(u.angle);
+      ctx.strokeStyle = u.over ? '#ff3d00' : '#00e5ff';
+      ctx.lineWidth = 2.5;
+      for (let i = 0; i < 6; i++) {
+        ctx.rotate(Math.PI / 3);
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(15, 0);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      ctx.fillStyle = '#e0ebf5';
+      ctx.font = 'bold 10px monospace';
+      ctx.fillText(`UNIT ${u.label} (${u.valve}%)`, turbX + 28, u.y + 4);
+    });
+
+    // 5. Tailrace Riverbed & Downstream Flow
     ctx.fillStyle = '#0d151d';
-    ctx.fillRect(0, h - 22, w, 22);
+    ctx.fillRect(0, floorY, width, height - floorY);
 
-    ctx.fillStyle = '#a5bacf';
-    ctx.font = '11px Consolas, monospace';
-    ctx.fillText(`HEAD: ${state.levelPercent}%`, 16, 22);
-    ctx.fillText('DAM WALL', 292, 20);
-    ctx.fillText('DUAL FRANCIS TURBINE BANK', 515, h - 128);
-    ctx.fillText(state.spillwayOpen ? 'SPILLWAY: ACTIVE' : 'SPILLWAY: SEALED', 365, 20);
+    const activeFlow = units.some((u) => u.valve > 0) || state.spillwayOpen;
+    ctx.fillStyle = activeFlow ? 'rgba(0, 229, 255, 0.45)' : 'rgba(2, 136, 209, 0.25)';
+    ctx.fillRect(damX + 95, floorY - 10, width - (damX + 95), 10);
+
+    ctx.fillStyle = '#8fa4b8';
+    ctx.font = '10px monospace';
+    ctx.fillText(`HEAD: ${state.levelPercent}%`, 24, 20);
+    ctx.fillText('CLICK TURBINES OR SPILLWAY TO TOGGLE', width - 255, 20);
   }
 }

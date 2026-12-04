@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>HYDRO-FORGE // 8-Level Dam Campaign</title>
+  <title>HYDRO-FORGE TYCOON // v5.0 Final Release</title>
   <link rel="stylesheet" href="css/theme.css" />
   <link rel="stylesheet" href="css/login.css" />
   <link rel="stylesheet" href="css/game.css" />
@@ -22,14 +22,14 @@
       <header class="terminal-header">
         <div class="status-beacon"></div>
         <div>
-          <h1>HYDRO-FORGE OS <span class="version">v4.14</span></h1>
-          <p class="subtitle">8-LEVEL HYDROELECTRIC CAMPAIGN</p>
+          <h1>HYDRO-FORGE OS <span class="version">v5.0 FINAL</span></h1>
+          <p class="subtitle">8-LEVEL HYDROELECTRIC TYCOON SIMULATION</p>
         </div>
       </header>
 
       <div class="pressure-gauge-bar">
-        <span>UNLOCKED: <strong id="login-unlocked-lvl">LEVEL 01 / 08</strong></span>
-        <span>GRID FREQ: <strong>60.00 Hz</strong></span>
+        <span>RANK: <strong id="login-rank">JUNIOR ENGINEER</strong></span>
+        <span>UNLOCKED: <strong id="login-unlocked-lvl">LVL 01/08</strong></span>
       </div>
 
       <div class="career-preview-box">
@@ -99,6 +99,10 @@
         <span id="hud-operator" class="value">---</span>
       </div>
       <div class="hud-badge">
+        <span class="label">RANK:</span>
+        <span id="hud-rank" class="value">ENGINEER</span>
+      </div>
+      <div class="hud-badge">
         <span class="label">STAGE:</span>
         <span id="hud-sector" class="value">LEVEL 01</span>
       </div>
@@ -112,7 +116,7 @@
       </div>
       <div class="hud-badge">
         <span class="label">STATUS:</span>
-        <span id="hud-status" class="value status-pill">IDLE / STANDBY</span>
+        <span id="hud-status" class="value status-pill">STANDBY</span>
       </div>
       <div class="hud-actions">
         <button type="button" id="audio-btn" class="audio-btn" aria-pressed="false">AUDIO: MUTED</button>
@@ -127,7 +131,7 @@
       <div id="mission-bar" class="mission-bar">
         <div class="coach-box">
           <span class="coach-tag">NEXT STEP:</span>
-          <span id="coach-hint" class="coach-text">Click "BALANCED SYNC (65% / 65%)" below to start the turbines!</span>
+          <span id="coach-hint" class="coach-text">Click "BALANCED SYNC (65% / 65%)" or click the turbines on the dam!</span>
         </div>
         <div class="mission-goals">
           <span id="mission-title" class="mission-title">LVL 01</span>
@@ -149,14 +153,14 @@
         </div>
       </div>
 
-      <!-- TOP COCKPIT ROW: DAM CANVAS + STRIP CHART + QUICK CONTROLS -->
+      <!-- TOP COCKPIT ROW: INTERACTIVE DAM CANVAS + STRIP CHART -->
       <div class="cockpit-main-grid">
         <div class="schematic-panel">
           <div class="schematic-header">
-            <span>HYDRO DAM SCHEMATIC (UNITS #01 &amp; #02)</span>
+            <span>INTERACTIVE HYDRO DAM (CLICK TURBINES OR SPILLWAY)</span>
             <span class="schematic-tag">HEAD: <strong id="val-reservoir">65.0</strong>% | IN/OUT: <strong id="val-inflow">0</strong>/<strong id="val-outflow">0</strong> m³/s</span>
           </div>
-          <canvas id="dam-canvas" width="760" height="165" aria-label="Animated Dam Cross Section"></canvas>
+          <canvas id="dam-canvas" width="760" height="165" aria-label="Interactive Dam Cross Section"></canvas>
         </div>
 
         <div class="schematic-panel">

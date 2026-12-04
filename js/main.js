@@ -61,6 +61,14 @@ class HydroApp {
     this.init();
   }
 
+  getOperatorRank(clearedCount) {
+    if (clearedCount >= 8) return 'CHIEF GRID DIRECTOR';
+    if (clearedCount >= 6) return 'MASTER HYDRO-ENGINEER';
+    if (clearedCount >= 4) return 'SENIOR TURBINE LEAD';
+    if (clearedCount >= 2) return 'GRID OPERATOR II';
+    return 'JUNIOR ENGINEER';
+  }
+
   init() {
     this.refreshLoginCampaignUI(this.operatorInput.value);
 
@@ -70,6 +78,26 @@ class HydroApp {
 
     this.levelSelect.addEventListener('change', () => {
       this.updateLevelBriefing();
+    });
+
+    // Interactive Canvas Click Controls (Turbines #01/#02 & Spillway)
+    this.renderer.setClickHandlers({
+      onToggleUnit1: () => {
+        const next = this.valve1Percent > 0 ? 0 : 65;
+        this.sound.playClick(next > 0 ? 620 : 340);
+        this.setValves(next, this.valve2Percent);
+      },
+      onToggleUnit2: () => {
+        const next = this.valve2Percent > 0 ? 0 : 65;
+        this.sound.playClick(next > 0 ? 620 : 340);
+        this.setValves(this.valve1Percent, next);
+      },
+      onToggleSpillway: () => {
+        const nextState = !this.reservoir.spillwayOpen;
+        this.reservoir.setSpillway(nextState);
+        this.syncSpillwayUI(nextState);
+        this.sound.playClick(nextState ? 420 : 340);
+      }
     });
 
     const existingSession = SessionManager.getActiveSession();
@@ -173,6 +201,7 @@ class HydroApp {
       this.reservoir.reset(0);
       this.gridEvents.reset();
       this.refreshUpgradeUI();
+      document.getElementById('hud-rank').textContent = this.getOperatorRank(0);
       this.sound.playClick(300);
     });
   }
@@ -181,7 +210,8 @@ class HydroApp {
     const profile = CareerStorage.loadProfile(callsign || 'GUEST');
     const prevChoice = this.levelSelect.value;
 
-    document.getElementById('login-unlocked-lvl').textContent = `LEVEL 0${profile.unlockedLevel} / 08`;
+    document.getElementById('login-rank').textContent = this.getOperatorRank(profile.completedLevels.length);
+    document.getElementById('login-unlocked-lvl').textContent = `LVL 0${profile.unlockedLevel}/08`;
     document.getElementById('login-career-funds').textContent = `$${profile.savedFunds.toFixed(2)}`;
     document.getElementById('login-career-cleared').textContent = `${profile.completedLevels.length} / 8`;
 
@@ -258,9 +288,9 @@ class HydroApp {
     if (faultState.activeFault) {
       coachEl.textContent = `EMERGENCY! Click the red "${faultState.activeFault.actionLabel}" button on the right!`;
     } else if (this.valve1Percent === 0 && this.valve2Percent === 0) {
-      coachEl.textContent = 'Step 1: Click "BALANCED SYNC (65% / 65%)" below to spin both turbines!';
+      coachEl.textContent = 'Step 1: Click "BALANCED SYNC (65% / 65%)" or click the turbines on the dam!';
     } else if (Number(resData.levelPercent) >= 88 && !resData.spillwayOpen) {
-      coachEl.textContent = 'Reservoir full! Click "SPILLWAY: CLOSED" to release excess water.';
+      coachEl.textContent = 'Reservoir full! Click the Spillway on the dam to release excess water.';
     } else if (Number(boostedMw) >= 8.0 && !this.substation.feeders.industrial) {
       coachEl.textContent = 'Output > 8 MW! Click "SMELTER (+25% $)" in Section 2 for +25% bonus money!';
     } else if (balance >= 90 && this.gridEvents.upgrades.spillwayLevel === 0) {
@@ -398,6 +428,7 @@ class HydroApp {
     this.resultModal.classList.add('hidden');
     document.getElementById('mission-bar').classList.remove('completed');
     document.getElementById('mission-title').textContent = `LVL 0${this.currentLevelCfg.level}`;
+    document.getElementById('hud-rank').textContent = this.getOperatorRank(this.careerProfile.completedLevels.length);
     this.nextLevelBtn.classList.add('hidden');
 
     if (skipAnimation) {
@@ -492,7 +523,6 @@ class HydroApp {
     document.getElementById('goal-mwh-progress').textContent =
       `${mwhVal.toFixed(2)} / ${this.currentLevelCfg.goalMwh.toFixed(2)}`;
 
-    // Victory or Timer-Expired Check
     if (earnedVal >= this.currentLevelCfg.goalRevenue && mwhVal >= this.currentLevelCfg.goalMwh) {
       this.levelEnded = true;
       document.getElementById('mission-bar').classList.add('completed');
@@ -503,6 +533,7 @@ class HydroApp {
         this.careerProfile.unlockedLevel = Math.max(this.careerProfile.unlockedLevel, this.currentLevelCfg.level + 1);
         this.nextLevelBtn.classList.remove('hidden');
       }
+      document.getElementById('hud-rank').textContent = this.getOperatorRank(this.careerProfile.completedLevels.length);
       this.persistCareer();
       this.sound.playClick(1040);
       this.showResultModal(true, earnedVal, mwhVal, Number(maint.integrityPercent));
