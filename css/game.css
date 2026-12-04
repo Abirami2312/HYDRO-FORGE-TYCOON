@@ -209,15 +209,15 @@
 
 .telemetry-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 0.95rem;
 }
 
 .telemetry-card {
   background: linear-gradient(160deg, var(--steel-panel), var(--steel-dark));
   border: 1px solid var(--steel-border);
   border-radius: 6px;
-  padding: 1rem 1.15rem;
+  padding: 0.95rem 1.1rem;
   font-family: var(--font-mono);
   box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
 }
@@ -229,10 +229,10 @@
 }
 
 .card-readout {
-  font-size: 1.45rem;
+  font-size: 1.4rem;
   font-weight: bold;
   color: var(--hydro-cyan);
-  margin: 0.5rem 0;
+  margin: 0.45rem 0;
 }
 
 .card-readout small {
@@ -292,17 +292,48 @@
   margin-top: 0.2rem;
 }
 
+.aux-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+
+.cooling-btn,
+.repair-btn,
 .spillway-btn {
-  padding: 0.55rem 0.9rem;
+  padding: 0.5rem 0.85rem;
   background: #0d1720;
-  border: 1px solid var(--amber-warn);
   border-radius: 4px;
-  color: var(--amber-warn);
   font-family: var(--font-mono);
-  font-size: 0.8rem;
+  font-size: 0.76rem;
   font-weight: bold;
   cursor: pointer;
-  transition: background 0.2s, box-shadow 0.2s;
+  transition: background 0.2s, box-shadow 0.2s, opacity 0.2s;
+}
+
+.cooling-btn {
+  border: 1px solid var(--hydro-cyan);
+  color: var(--hydro-cyan);
+}
+
+.cooling-btn.active {
+  background: rgba(0, 229, 255, 0.2);
+  box-shadow: 0 0 12px rgba(0, 229, 255, 0.35);
+}
+
+.repair-btn {
+  border: 1px solid var(--ok-green);
+  color: var(--ok-green);
+}
+
+.repair-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.spillway-btn {
+  border: 1px solid var(--amber-warn);
+  color: var(--amber-warn);
 }
 
 .spillway-btn.open {

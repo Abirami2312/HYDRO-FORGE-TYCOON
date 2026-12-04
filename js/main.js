@@ -6,6 +6,7 @@ import { HydroMath } from './engine/hydroMath.js';
 import { GameLoop } from './engine/gameLoop.js';
 import { ReservoirManager } from './engine/reservoirManager.js';
 import { GridEventsManager } from './engine/gridEventsManager.js';
+import { MaintenanceManager } from './engine/maintenanceManager.js';
 import { SoundEngine } from './audio/soundEngine.js';
 
 class HydroApp {
@@ -13,6 +14,7 @@ class HydroApp {
     this.transition = new ScreenTransition();
     this.reservoir = new ReservoirManager();
     this.gridEvents = new GridEventsManager();
+    this.maintenance = new MaintenanceManager();
     this.renderer = new DamRenderer('dam-canvas');
     this.chart = new TelemetryChart('telemetry-chart');
     this.sound = new SoundEngine();
@@ -24,6 +26,8 @@ class HydroApp {
     this.valveSlider1 = document.getElementById('valve-slider-1');
     this.valveSlider2 = document.getElementById('valve-slider-2');
     this.spillwayBtn = document.getElementById('spillway-btn');
+    this.coolingBtn = document.getElementById('cooling-btn');
+    this.repairBtn = document.getElementById('repair-btn');
 
     this.uptimeInterval = null;
     this.activeSession = null;
@@ -72,6 +76,18 @@ class HydroApp {
       this.sound.playClick(nextState ? 420 : 340);
     });
 
+    this.coolingBtn.addEventListener('click', () => {
+      const isCooling = this.maintenance.toggleCooling();
+      this.syncCoolingUI(isCooling);
+      this.sound.playClick(isCooling ? 640 : 390);
+    });
+
+    this.repairBtn.addEventListener('click', () => {
+      if (this.maintenance.performOverhaul(this.reservoir)) {
+        this.sound.playClick(920);
+      }
+    });
+
     document.querySelectorAll('.upgrade-card').forEach((card) => {
       card.addEventListener('click', () => {
         const upgType = card.dataset.upgrade;
@@ -102,6 +118,12 @@ class HydroApp {
     this.spillwayBtn.classList.toggle('open', isOpen);
     this.spillwayBtn.setAttribute('aria-pressed', String(isOpen));
     this.spillwayBtn.textContent = isOpen ? 'SPILLWAY GATE: OPEN' : 'SPILLWAY GATE: CLOSED';
+  }
+
+  syncCoolingUI(isActive) {
+    this.coolingBtn.classList.toggle('active', isActive);
+    this.coolingBtn.setAttribute('aria-pressed', String(isActive));
+    this.coolingBtn.textContent = isActive ? 'COOLING LOOP: ON' : 'COOLING LOOP: OFF';
   }
 
   refreshUpgradeUI() {
@@ -149,9 +171,11 @@ class HydroApp {
     this.rpm2 = 0;
     this.reservoir.reset();
     this.gridEvents.reset();
+    this.maintenance.reset();
     this.chart.reset();
     this.setValves(0, 0);
     this.syncSpillwayUI(false);
+    this.syncCoolingUI(false);
     this.refreshUpgradeUI();
 
     if (skipAnimation) {
@@ -171,8 +195,9 @@ class HydroApp {
     if (!this.activeSession) return;
 
     const hasWater = Number(this.reservoir.levelPercent) >= 2;
-    const effV1 = hasWater ? this.valve1Percent : 0;
-    const effV2 = hasWater ? this.valve2Percent : 0;
+    const canRun = hasWater && !this.maintenance.thermalTripped;
+    const effV1 = canRun ? this.valve1Percent : 0;
+    const effV2 = canRun ? this.valve2Percent : 0;
     const mults = this.gridEvents.getMultipliers();
 
     const bank = HydroMath.calculateBankTelemetry(
@@ -187,8 +212,15 @@ class HydroApp {
     this.rpm1 = bank.u1.rpm;
     this.rpm2 = bank.u2.rpm;
 
-    const boostedMw = (Number(bank.megawatts) * mults.efficiencyMult).toFixed(2);
-    const effectiveStatus = bank.anyOverspeed
+    const maint = this.maintenance.update(this.rpm1, this.rpm2, bank.anyOverspeed, deltaSeconds);
+
+    const boostedMw = (
+      Number(bank.megawatts) * mults.efficiencyMult * maint.healthEfficiency
+    ).toFixed(2);
+
+    const effectiveStatus = maint.thermalTripped
+      ? 'THERMAL TRIP SCRAM'
+      : bank.anyOverspeed
       ? 'OVERSPEED WARNING'
       : (this.rpm1 === 0 && this.rpm2 === 0)
       ? 'IDLE / STANDBY'
@@ -213,6 +245,8 @@ class HydroApp {
     document.getElementById('val-mw').textContent = boostedMw;
     document.getElementById('val-rpm1').textContent = this.rpm1;
     document.getElementById('val-rpm2').textContent = this.rpm2;
+    document.getElementById('val-temp').textContent = maint.bearingTempC;
+    document.getElementById('val-integrity').textContent = maint.integrityPercent;
     document.getElementById('val-psi').textContent = bank.pressurePsi;
     document.getElementById('val-hz').textContent = bank.gridHz;
 
@@ -231,23 +265,34 @@ class HydroApp {
     document.getElementById('val-mwh').textContent = resData.totalMwh;
     document.getElementById('hud-revenue').textContent = `$${resData.netRevenue}`;
 
+    const isCritical = bank.anyOverspeed || maint.thermalTripped;
     const statusEl = document.getElementById('hud-status');
     statusEl.textContent = effectiveStatus;
-    statusEl.classList.toggle('warning', bank.anyOverspeed);
+    statusEl.classList.toggle('warning', isCritical);
 
+    const activeAlert = maint.thermalAlert || resData.alert;
     const alertEl = document.getElementById('reservoir-alert');
-    if (resData.alert) {
-      alertEl.textContent = resData.alert;
+    if (activeAlert) {
+      alertEl.textContent = activeAlert;
       alertEl.classList.remove('hidden');
     } else {
       alertEl.classList.add('hidden');
     }
 
+    // Progress bars
     document.getElementById('bar-mw').style.width = `${Math.min(100, (Number(boostedMw) / 65) * 100)}%`;
     const peakRatio = Math.max(this.rpm1 / bank.u1.safeCeiling, this.rpm2 / bank.u2.safeCeiling);
     const rpmBar = document.getElementById('bar-rpm');
     rpmBar.style.width = `${Math.min(100, peakRatio * 100)}%`;
     rpmBar.classList.toggle('danger', bank.anyOverspeed);
+
+    const tempBar = document.getElementById('bar-temp');
+    tempBar.style.width = `${Math.min(100, (Number(maint.bearingTempC) / 120) * 100)}%`;
+    tempBar.classList.toggle('danger', Number(maint.bearingTempC) >= 95);
+
+    const intBar = document.getElementById('bar-integrity');
+    intBar.style.width = `${maint.integrityPercent}%`;
+    intBar.classList.toggle('danger', Number(maint.integrityPercent) <= 45);
 
     const resBar = document.getElementById('bar-reservoir');
     resBar.style.width = `${resData.levelPercent}%`;
@@ -257,6 +302,11 @@ class HydroApp {
     document.getElementById('bar-hz').style.width = `${Math.min(100, (Number(bank.gridHz) / 65) * 100)}%`;
     document.getElementById('bar-mwh').style.width = `${Math.min(100, (Number(resData.totalMwh) / 25) * 100)}%`;
 
+    // Repair button state
+    const balance = this.reservoir.getAvailableBalance();
+    this.repairBtn.textContent = `OVERHAUL BEARINGS ($${maint.repairCost})`;
+    this.repairBtn.disabled = (Number(maint.wearPercent) < 5 && !maint.thermalTripped) || balance < maint.repairCost;
+
     this.refreshUpgradeUI();
     this.chart.record(boostedMw, dispatch.targetMw, deltaSeconds);
 
@@ -265,7 +315,7 @@ class HydroApp {
       rpm2: this.rpm2,
       totalOutflow: Number(resData.totalOutflow),
       spillwayOpen: resData.spillwayOpen,
-      hasAlert: bank.anyOverspeed || Boolean(resData.alert)
+      hasAlert: isCritical || Boolean(activeAlert)
     }, deltaSeconds);
 
     this.renderer.render({

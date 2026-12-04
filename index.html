@@ -71,7 +71,7 @@
     </div>
   </div>
 
-  <!-- GAME VIEW (PHASE 8: STRIP-CHART RECORDER & DUAL-TURBINE CONSOLE) -->
+  <!-- GAME VIEW (PHASE 9: THERMAL COOLING & MECHANICAL WEAR CONSOLE) -->
   <main id="game-screen" class="screen hidden" aria-label="Dam Control Room">
     <header class="hud-top-bar">
       <div class="hud-badge">
@@ -153,6 +153,18 @@
         </article>
 
         <article class="telemetry-card">
+          <span class="card-title">BEARING TEMP</span>
+          <div class="card-readout"><span id="val-temp">38.0</span> <small>°C</small></div>
+          <div class="meter-track"><div id="bar-temp" class="meter-fill"></div></div>
+        </article>
+
+        <article class="telemetry-card">
+          <span class="card-title">MECHANICAL INTEGRITY</span>
+          <div class="card-readout"><span id="val-integrity">100.0</span> <small>%</small></div>
+          <div class="meter-track"><div id="bar-integrity" class="meter-fill" style="width: 100%;"></div></div>
+        </article>
+
+        <article class="telemetry-card">
           <span class="card-title">RESERVOIR CAPACITY</span>
           <div class="card-readout"><span id="val-reservoir">62.0</span> <small>%</small></div>
           <div class="meter-track"><div id="bar-reservoir" class="meter-fill" style="width: 62%;"></div></div>
@@ -177,16 +189,24 @@
         </article>
       </div>
 
-      <!-- DUAL PENSTOCK INTAKE VALVES & SPILLWAY PANEL -->
+      <!-- DUAL PENSTOCK INTAKE VALVES, COOLING & SPILLWAY PANEL -->
       <div class="actuator-panel">
         <div class="actuator-header">
           <div>
-            <h2>DUAL PENSTOCK INTAKE VALVES</h2>
-            <p>Balance load across Unit #01 and Unit #02 to prevent single-turbine overspeed</p>
+            <h2>DUAL PENSTOCK VALVES &amp; THERMAL COOLING</h2>
+            <p>Engage Cooling Loop when bearing temperature nears 95°C to avoid thermal trip</p>
           </div>
-          <button type="button" id="spillway-btn" class="spillway-btn" aria-pressed="false">
-            SPILLWAY GATE: CLOSED
-          </button>
+          <div class="aux-controls">
+            <button type="button" id="cooling-btn" class="cooling-btn" aria-pressed="false">
+              COOLING LOOP: OFF
+            </button>
+            <button type="button" id="repair-btn" class="repair-btn" disabled>
+              OVERHAUL BEARINGS ($25)
+            </button>
+            <button type="button" id="spillway-btn" class="spillway-btn" aria-pressed="false">
+              SPILLWAY GATE: CLOSED
+            </button>
+          </div>
         </div>
 
         <div class="dual-valve-grid">
