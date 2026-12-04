@@ -16,13 +16,16 @@ class HydroApp {
     this.loginForm = document.getElementById('login-form');
     this.feedbackBanner = document.getElementById('auth-feedback');
     this.logoutBtn = document.getElementById('logout-btn');
-    this.valveSlider = document.getElementById('valve-slider');
+    this.valveSlider1 = document.getElementById('valve-slider-1');
+    this.valveSlider2 = document.getElementById('valve-slider-2');
     this.spillwayBtn = document.getElementById('spillway-btn');
 
     this.uptimeInterval = null;
     this.activeSession = null;
-    this.valvePercent = 0;
-    this.currentRpm = 0;
+    this.valve1Percent = 0;
+    this.valve2Percent = 0;
+    this.rpm1 = 0;
+    this.rpm2 = 0;
 
     this.gameLoop = new GameLoop((dt) => this.updateSimulation(dt));
     this.init();
@@ -37,13 +40,17 @@ class HydroApp {
     this.loginForm.addEventListener('submit', (e) => this.handleLogin(e));
     this.logoutBtn.addEventListener('click', () => this.handleLogout());
 
-    this.valveSlider.addEventListener('input', (e) => {
-      this.setValve(Number(e.target.value));
+    this.valveSlider1.addEventListener('input', (e) => {
+      this.setValves(Number(e.target.value), this.valve2Percent);
+    });
+
+    this.valveSlider2.addEventListener('input', (e) => {
+      this.setValves(this.valve1Percent, Number(e.target.value));
     });
 
     document.querySelectorAll('.preset-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
-        this.setValve(Number(btn.dataset.valve));
+        this.setValves(Number(btn.dataset.v1), Number(btn.dataset.v2));
       });
     });
 
@@ -63,10 +70,13 @@ class HydroApp {
     });
   }
 
-  setValve(percent) {
-    this.valvePercent = percent;
-    this.valveSlider.value = percent;
-    document.getElementById('valve-pct').textContent = percent;
+  setValves(v1, v2) {
+    this.valve1Percent = v1;
+    this.valve2Percent = v2;
+    this.valveSlider1.value = v1;
+    this.valveSlider2.value = v2;
+    document.getElementById('valve-pct-1').textContent = v1;
+    document.getElementById('valve-pct-2').textContent = v2;
   }
 
   syncSpillwayUI(isOpen) {
@@ -116,10 +126,11 @@ class HydroApp {
 
   async enterGame(session, skipAnimation = false) {
     this.activeSession = session;
-    this.currentRpm = 0;
+    this.rpm1 = 0;
+    this.rpm2 = 0;
     this.reservoir.reset();
     this.gridEvents.reset();
-    this.setValve(0);
+    this.setValves(0, 0);
     this.syncSpillwayUI(false);
     this.refreshUpgradeUI();
 
@@ -139,24 +150,27 @@ class HydroApp {
   updateSimulation(deltaSeconds) {
     if (!this.activeSession) return;
 
-    const effectiveValve = Number(this.reservoir.levelPercent) < 2 ? 0 : this.valvePercent;
+    const hasWater = Number(this.reservoir.levelPercent) >= 2;
+    const effV1 = hasWater ? this.valve1Percent : 0;
+    const effV2 = hasWater ? this.valve2Percent : 0;
     const mults = this.gridEvents.getMultipliers();
 
-    const baseData = HydroMath.calculateTelemetry(
-      effectiveValve,
-      this.currentRpm,
+    const bank = HydroMath.calculateBankTelemetry(
+      effV1,
+      effV2,
+      this.rpm1,
+      this.rpm2,
       this.activeSession.sector,
-      deltaSeconds
+      deltaSeconds,
+      mults.bonusSafeRpm
     );
-    this.currentRpm = baseData.rpm;
+    this.rpm1 = bank.u1.rpm;
+    this.rpm2 = bank.u2.rpm;
 
-    // Apply turbine runner efficiency and governor RPM ceiling upgrades
-    const boostedMw = (Number(baseData.megawatts) * mults.efficiencyMult).toFixed(2);
-    const boostedMaxRpm = baseData.maxSafeRpm + mults.bonusSafeRpm;
-    const isOverspeed = baseData.rpm > boostedMaxRpm;
-    const effectiveStatus = isOverspeed
+    const boostedMw = (Number(bank.megawatts) * mults.efficiencyMult).toFixed(2);
+    const effectiveStatus = bank.anyOverspeed
       ? 'OVERSPEED WARNING'
-      : baseData.rpm === 0
+      : (this.rpm1 === 0 && this.rpm2 === 0)
       ? 'IDLE / STANDBY'
       : Number(boostedMw) < 5
       ? 'LOW OUTPUT'
@@ -165,7 +179,7 @@ class HydroApp {
     const dispatch = this.gridEvents.update(boostedMw, this.activeSession.sector, deltaSeconds);
 
     const resData = this.reservoir.update(
-      baseData.flowRate,
+      bank.flowRate,
       boostedMw,
       this.activeSession.sector,
       deltaSeconds,
@@ -176,11 +190,11 @@ class HydroApp {
       }
     );
 
-    // Update turbine & dispatch readouts
     document.getElementById('val-mw').textContent = boostedMw;
-    document.getElementById('val-rpm').textContent = baseData.rpm;
-    document.getElementById('val-psi').textContent = baseData.pressurePsi;
-    document.getElementById('val-hz').textContent = baseData.gridHz;
+    document.getElementById('val-rpm1').textContent = this.rpm1;
+    document.getElementById('val-rpm2').textContent = this.rpm2;
+    document.getElementById('val-psi').textContent = bank.pressurePsi;
+    document.getElementById('val-hz').textContent = bank.gridHz;
 
     const weatherEl = document.getElementById('val-weather');
     weatherEl.textContent = dispatch.weatherLabel;
@@ -188,10 +202,9 @@ class HydroApp {
 
     document.getElementById('val-target-mw').textContent = dispatch.targetMw;
     const contractEl = document.getElementById('val-contract-status');
-    contractEl.textContent = dispatch.isMatched ? 'MATCHED (+50% PAYOUT)' : 'ADJUST VALVE TO MATCH';
+    contractEl.textContent = dispatch.isMatched ? 'MATCHED (+50% PAYOUT)' : 'ADJUST VALVES TO MATCH';
     contractEl.className = `dispatch-val ${dispatch.isMatched ? 'contract-active' : 'contract-miss'}`;
 
-    // Update reservoir & economy readouts
     document.getElementById('val-reservoir').textContent = resData.levelPercent;
     document.getElementById('val-inflow').textContent = resData.riverInflow;
     document.getElementById('val-outflow').textContent = resData.totalOutflow;
@@ -200,7 +213,7 @@ class HydroApp {
 
     const statusEl = document.getElementById('hud-status');
     statusEl.textContent = effectiveStatus;
-    statusEl.classList.toggle('warning', isOverspeed);
+    statusEl.classList.toggle('warning', bank.anyOverspeed);
 
     const alertEl = document.getElementById('reservoir-alert');
     if (resData.alert) {
@@ -210,29 +223,31 @@ class HydroApp {
       alertEl.classList.add('hidden');
     }
 
-    // Progress bars
-    document.getElementById('bar-mw').style.width = `${Math.min(100, (Number(boostedMw) / 50) * 100)}%`;
+    document.getElementById('bar-mw').style.width = `${Math.min(100, (Number(boostedMw) / 65) * 100)}%`;
+    const peakRatio = Math.max(this.rpm1 / bank.u1.safeCeiling, this.rpm2 / bank.u2.safeCeiling);
     const rpmBar = document.getElementById('bar-rpm');
-    rpmBar.style.width = `${Math.min(100, (baseData.rpm / boostedMaxRpm) * 100)}%`;
-    rpmBar.classList.toggle('danger', isOverspeed);
+    rpmBar.style.width = `${Math.min(100, peakRatio * 100)}%`;
+    rpmBar.classList.toggle('danger', bank.anyOverspeed);
 
     const resBar = document.getElementById('bar-reservoir');
     resBar.style.width = `${resData.levelPercent}%`;
     resBar.classList.toggle('danger', Number(resData.levelPercent) >= 90 || Number(resData.levelPercent) <= 15);
 
-    document.getElementById('bar-flow').style.width = `${Math.min(100, (Number(resData.totalOutflow) / 350) * 100)}%`;
-    document.getElementById('bar-hz').style.width = `${Math.min(100, (Number(baseData.gridHz) / 65) * 100)}%`;
+    document.getElementById('bar-flow').style.width = `${Math.min(100, (Number(resData.totalOutflow) / 400) * 100)}%`;
+    document.getElementById('bar-hz').style.width = `${Math.min(100, (Number(bank.gridHz) / 65) * 100)}%`;
     document.getElementById('bar-mwh').style.width = `${Math.min(100, (Number(resData.totalMwh) / 25) * 100)}%`;
 
     this.refreshUpgradeUI();
 
-    // Render live animated dam cross-section
     this.renderer.render({
       levelPercent: Number(resData.levelPercent),
-      valvePercent: effectiveValve,
-      rpm: baseData.rpm,
-      spillwayOpen: resData.spillwayOpen,
-      isOverspeed
+      valve1: effV1,
+      valve2: effV2,
+      rpm1: this.rpm1,
+      rpm2: this.rpm2,
+      over1: bank.u1.isOverspeed,
+      over2: bank.u2.isOverspeed,
+      spillwayOpen: resData.spillwayOpen
     }, deltaSeconds);
   }
 

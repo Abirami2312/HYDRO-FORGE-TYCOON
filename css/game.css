@@ -231,12 +231,6 @@
   margin-top: 0.2rem;
 }
 
-.valve-controls-right {
-  display: flex;
-  align-items: center;
-  gap: 0.85rem;
-}
-
 .spillway-btn {
   padding: 0.55rem 0.9rem;
   background: #0d1720;
@@ -255,12 +249,35 @@
   box-shadow: 0 0 12px rgba(255, 179, 0, 0.35);
 }
 
+.dual-valve-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 1rem;
+  margin-bottom: 1.15rem;
+}
+
+.valve-box {
+  background: #0b141d;
+  border: 1px solid var(--steel-border);
+  border-radius: 5px;
+  padding: 0.85rem 1rem;
+}
+
+.valve-box-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.65rem;
+  font-size: 0.8rem;
+  color: var(--text-primary);
+}
+
 .valve-readout {
-  font-size: 1.25rem;
+  font-size: 1rem;
   font-weight: bold;
   color: var(--hydro-cyan);
   background: #091016;
-  padding: 0.5rem 0.9rem;
+  padding: 0.25rem 0.65rem;
   border: 1px solid var(--hydro-cyan);
   border-radius: 4px;
 }
@@ -270,12 +287,11 @@
   accent-color: var(--hydro-cyan);
   height: 10px;
   cursor: pointer;
-  margin-bottom: 1.15rem;
 }
 
 .preset-buttons {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
   gap: 0.75rem;
 }
 
@@ -286,7 +302,7 @@
   border-radius: 4px;
   color: var(--text-primary);
   font-family: var(--font-mono);
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   cursor: pointer;
   transition: border-color 0.2s, background 0.2s;
 }
