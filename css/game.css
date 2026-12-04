@@ -1,0 +1,61 @@
+/* css/game.css */
+#game-screen {
+  flex-direction: column;
+  justify-content: flex-start;
+}
+
+.hud-top-bar {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  padding: 0.75rem 1.5rem;
+  background: var(--steel-dark);
+  border-bottom: 2px solid var(--steel-border);
+  font-family: var(--font-mono);
+}
+
+.hud-badge .label {
+  color: var(--text-muted);
+  font-size: 0.75rem;
+}
+
+.hud-badge .value {
+  color: var(--hydro-cyan);
+  font-weight: bold;
+  font-size: 0.9rem;
+}
+
+.danger-btn {
+  width: auto;
+  margin-left: auto;
+  padding: 0.45rem 0.9rem;
+  font-size: 0.75rem;
+  border-color: var(--danger-red);
+  color: var(--danger-red);
+}
+
+.danger-btn:hover {
+  background: rgba(255, 61, 0, 0.15);
+  box-shadow: 0 0 12px rgba(255, 61, 0, 0.3);
+}
+
+.viewport-placeholder {
+  flex: 1;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-image: 
+    linear-gradient(rgba(0, 229, 255, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 229, 255, 0.05) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+.blueprint-grid {
+  text-align: center;
+  padding: 2rem;
+  border: 1px dashed var(--hydro-cyan);
+  background: rgba(11, 18, 24, 0.85);
+  font-family: var(--font-mono);
+}

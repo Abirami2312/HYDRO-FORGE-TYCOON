@@ -1,0 +1,53 @@
+:root {
+  --bg-abyss: #070d12;
+  --steel-dark: #111921;
+  --steel-panel: #18232e;
+  --steel-border: #2c3e50;
+  --rivet-color: #465c71;
+
+  --hydro-cyan: #00e5ff;
+  --hydro-glow: rgba(0, 229, 255, 0.25);
+  --amber-warn: #ffb300;
+  --danger-red: #ff3d00;
+  --text-primary: #e0f2f1;
+  --text-muted: #78909c;
+
+  --font-mono: 'Courier New', Courier, monospace;
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background-color: var(--bg-abyss);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  height: 100vh;
+  overflow: hidden;
+  user-select: none;
+}
+
+.screen {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: opacity 0.45s ease, transform 0.45s ease;
+}
+
+.screen.hidden {
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(1.02);
+}
+
+.screen.active {
+  opacity: 1;
+  pointer-events: auto;
+  transform: scale(1);
+}
