@@ -9,11 +9,13 @@ const SHAPES = { straight: 5, elbow: 3, tee: 11, cross: 15 };
 
 const LEVELS = {
   1: {
-    title: 'Find the flow.',
+    title: 'Wake the old mill.',
+    chapter: 'CHAPTER 01 · SPRING MEADOW',
     kicker: 'LEVEL 01 · STARTER RUN',
-    description: 'Turn each pipe until the spring reaches the outlet. One clean route is all you need.',
-    objective: 'Connect source to outlet',
-    briefing: 'A calm starter stretch. Learn the shape of the current.',
+    description: 'The meadow mill has fallen silent. Guide the spring through its old stone pipes and wake the wheel.',
+    objective: 'Wake the meadow waterwheel',
+    briefing: 'A quiet mill. A thirsty meadow. One stream can bring it all back.',
+    outlet: 'MILL WHEEL',
     seconds: 180,
     reserve: null,
     hint: 'Start with the glowing pipe.',
@@ -33,11 +35,13 @@ const LEVELS = {
     gates: []
   },
   2: {
-    title: 'Mind the gates.',
+    title: 'Whispers in the reeds.',
+    chapter: 'CHAPTER 02 · REED MARSH',
     kicker: 'LEVEL 02 · THE REED MARSH',
-    description: 'The current meets two closed sluices. Open both, then route the water before your reserve runs dry.',
-    objective: 'Open both gates · reach the drain',
-    briefing: 'Two sluices. Twelve drops. Every turn counts.',
+    description: 'The marsh paths are flooded and tangled. Open both ancient sluices, then guide the current home.',
+    objective: 'Open both sluices · free the marsh',
+    briefing: 'The reeds remember the river. Open the gates and let it sing again.',
+    outlet: 'MARSH POOL',
     seconds: 150,
     reserve: 12,
     hint: 'Open the sluices, then follow the pipe turns.',
@@ -69,7 +73,6 @@ const ui = {
   gameShell: document.getElementById('game-shell'),
   loginForm: document.getElementById('login-form'),
   operatorName: document.getElementById('operator-name'),
-  accessCode: document.getElementById('access-code'),
   loginFeedback: document.getElementById('login-feedback'),
   briefingOperator: document.getElementById('briefing-operator'),
   operatorDisplay: document.getElementById('operator-display'),
@@ -86,6 +89,8 @@ const ui = {
   briefing: document.getElementById('briefing'),
   boardLabel: document.getElementById('board-level-label'),
   hint: document.getElementById('board-hint'),
+  boardWrap: document.querySelector('.board-wrap'),
+  outletName: document.getElementById('outlet-name'),
   routeLight: document.querySelector('.route-state'),
   routeStatus: document.getElementById('route-status'),
   routeMessage: document.getElementById('route-message'),
@@ -104,6 +109,23 @@ const ui = {
   resultScore: document.getElementById('result-score'),
   resultRestart: document.getElementById('result-restart'),
   resultNext: document.getElementById('result-next'),
+  resultTurns: document.getElementById('result-turns'),
+  resultWater: document.getElementById('result-water'),
+  reportFlavor: document.getElementById('report-flavor'),
+  rewardChapter: document.getElementById('reward-chapter'),
+  starRating: document.getElementById('star-rating'),
+  rewardPrize: document.getElementById('reward-prize'),
+  rewardName: document.getElementById('reward-name'),
+  rewardClaimed: document.getElementById('reward-claimed'),
+  claimReward: document.getElementById('claim-reward'),
+  pauseButton: document.getElementById('pause-button'),
+  pauseOverlay: document.getElementById('pause-overlay'),
+  resumeButton: document.getElementById('resume-button'),
+  helpControl: document.getElementById('help-control'),
+  helpOverlay: document.getElementById('help-overlay'),
+  helpClose: document.getElementById('help-close'),
+  helpReady: document.getElementById('help-ready'),
+  hintControl: document.getElementById('hint-control'),
   timerStat: document.querySelector('.timer-stat strong'),
   levelNode1: document.getElementById('level-node-1'),
   levelNode2: document.getElementById('level-node-2')
@@ -123,6 +145,9 @@ let animationFrame = 0;
 let boardGeometry = null;
 let pointerCell = null;
 let operatorName = '';
+let turnsUsed = 0;
+let hintScans = 3;
+let highlightedPiece = null;
 
 function clonePieces(source) {
   return source.map(piece => ({ ...piece }));
@@ -136,10 +161,17 @@ function startLevel(number) {
   reserve = level.reserve;
   secondsLeft = level.seconds;
   selectedPiece = null;
+  turnsUsed = 0;
+  hintScans = 3;
+  highlightedPiece = pieces.find(piece => piece.route && piece.rotation !== piece.target) || null;
+  ui.hintControl.innerHTML = '<span class="control-icon">H</span><span class="control-button-label">SCAN FOR NEXT PIPE</span><kbd>3</kbd>';
   pointerCell = null;
   gameState = 'playing';
   lastReward = 0;
   ui.overlay.classList.add('hidden');
+  ui.pauseOverlay.classList.add('hidden');
+  ui.helpOverlay.classList.add('hidden');
+  ui.pauseButton.setAttribute('aria-label', 'Pause game');
   ui.title.textContent = level.title;
   ui.kicker.textContent = level.kicker;
   ui.description.textContent = level.description;
@@ -147,6 +179,9 @@ function startLevel(number) {
   ui.briefing.textContent = level.briefing;
   ui.boardLabel.textContent = `0${number} / 02`;
   ui.hint.textContent = level.hint;
+  ui.rewardChapter.textContent = level.chapter;
+  ui.outletName.textContent = level.outlet;
+  ui.boardWrap.dataset.biome = number === 1 ? 'meadow' : 'marsh';
   ui.switchesCard.classList.toggle('hidden', gates.length === 0);
   ui.resourceCard.classList.toggle('unlimited', reserve === null);
   ui.levelNode1.classList.toggle('active', number === 1);
@@ -181,8 +216,9 @@ function hasConnector(piece, direction) {
 
 function getReachable() {
   const reached = new Set();
+  const parents = new Map();
   const first = getPiece(0, 2);
-  if (!first || !hasConnector(first, 8)) return { reached, solved: false, blocked: false };
+  if (!first || !hasConnector(first, 8)) return { reached, parents, solved: false, blocked: false };
 
   const queue = [first];
   reached.add('0,2');
@@ -210,11 +246,12 @@ function getReachable() {
       const key = `${x},${y}`;
       if (!reached.has(key)) {
         reached.add(key);
+        parents.set(key, `${piece.x},${piece.y}`);
         queue.push(neighbor);
       }
     }
   }
-  return { reached, solved, blocked };
+  return { reached, parents, solved, blocked };
 }
 
 function wetConnectors(piece, reached) {
@@ -224,7 +261,7 @@ function wetConnectors(piece, reached) {
     if (!hasConnector(piece, direction.bit)) continue;
     const x = piece.x + direction.dx;
     const y = piece.y + direction.dy;
-    if (piece.x === 0 && piece.y === 2 && direction.bit === 8) mask |= direction.bit;
+    if ((piece.x === 0 && piece.y === 2 && direction.bit === 8) || (piece.x === 3 && piece.y === 2 && direction.bit === 2)) mask |= direction.bit;
     else if (x === 4 && y === 2 && direction.bit === 2) mask |= direction.bit;
     else {
       const neighbor = getPiece(x, y);
@@ -293,10 +330,11 @@ function syncSwitchButtons() {
 }
 
 function setHint() {
+  highlightedPiece = null;
   if (levelNumber === 1) {
     const firstUnturned = pieces.find(piece => piece.route && piece.rotation !== piece.target);
     ui.hint.textContent = firstUnturned
-      ? `Turn the ${firstUnturned.type} pipe at ${firstUnturned.x + 1},${firstUnturned.y + 1}.`
+      ? 'Follow the glowing water. Scan for a marker on the next pipe.'
       : 'Route ready — send the water!';
   } else {
     const closedGate = gates.find(gate => !gate.open);
@@ -304,7 +342,7 @@ function setHint() {
     ui.hint.textContent = closedGate
       ? `Open ${closedGate.name.toLowerCase()} with its switch.`
       : firstUnturned
-        ? `Route the ${firstUnturned.type} at ${firstUnturned.x + 1},${firstUnturned.y + 1}.`
+        ? 'Follow the glowing water. Scan for a marker on the next pipe.'
         : 'Route ready — send the water!';
   }
 }
@@ -316,6 +354,8 @@ function rotatePiece(piece) {
     return;
   }
   piece.rotation = (piece.rotation + 1) % 4;
+  if (highlightedPiece === piece) highlightedPiece = null;
+  turnsUsed += 1;
   selectedPiece = piece;
   if (reserve !== null) reserve -= 1;
   updateRoute();
@@ -349,17 +389,39 @@ function toggleGate(index) {
 function finishLevel(won, message = '') {
   if (gameState !== 'playing') return;
   gameState = won ? 'won' : 'lost';
-  lastReward = won ? 1000 + secondsLeft * 5 + (reserve === null ? 0 : reserve * 25) : 0;
+  const stars = won
+    ? (turnsUsed <= 6 && secondsLeft >= level.seconds * .35 ? 3 : turnsUsed <= 8 && secondsLeft >= 20 ? 2 : 1)
+    : 0;
+  lastReward = won ? 700 + secondsLeft * 4 + (reserve === null ? 0 : reserve * 30) + stars * 250 : 0;
   if (won) score += lastReward;
   ui.resultArt.classList.toggle('failed', !won);
   ui.resultArt.querySelector('span').textContent = won ? '≈' : '×';
-  ui.resultEyebrow.textContent = won ? (levelNumber === 2 ? 'CAMPAIGN COMPLETE' : 'LEVEL COMPLETE') : 'FLOW LOST';
-  ui.resultTitle.textContent = won ? (levelNumber === 2 ? 'You made it flow.' : 'A perfect flow.') : 'The water ran dry.';
-  ui.resultCopy.textContent = won ? 'You connected the spring to the outlet.' : message || 'Time ran out before the route was complete.';
+  ui.resultEyebrow.textContent = won ? (levelNumber === 2 ? 'CAMPAIGN COMPLETE' : 'REGION RESTORED') : 'FLOW LOST';
+  ui.resultTitle.textContent = won ? (levelNumber === 2 ? 'The marsh is singing!' : 'The mill is turning!') : 'The water ran dry.';
+  ui.resultCopy.textContent = won
+    ? (levelNumber === 2 ? 'Both sluices are open. The reed beds shimmer as the river returns.' : 'The old wheel creaks to life, and fresh water spills into the meadow.')
+    : message || 'Time ran out before the route was complete.';
   ui.resultScore.textContent = won ? `+${String(lastReward).padStart(4, '0')}` : 'NO SCORE';
+  ui.resultTurns.textContent = String(turnsUsed).padStart(2, '0');
+  ui.resultWater.textContent = reserve === null ? '∞' : `${reserve} DROPS`;
+  ui.starRating.querySelectorAll('span').forEach((star, index) => {
+    star.textContent = index < stars ? '★' : '☆';
+    star.classList.toggle('earned', index < stars);
+  });
+  ui.reportFlavor.textContent = won
+    ? (stars === 3 ? 'A flawless restoration! The whole valley is celebrating.' : stars === 2 ? 'A strong current. The valley is greener already.' : 'The water is flowing again. Every drop helped.')
+    : 'The river can still be restored. Adjust your route and try again.';
   ui.resultRestart.textContent = won ? 'PLAY AGAIN' : 'TRY AGAIN';
+  ui.rewardPrize.classList.toggle('hidden', !won);
+  ui.claimReward.classList.toggle('hidden', !won);
+  ui.rewardName.textContent = levelNumber === 1 ? 'Springkeeper · Meadow Crest' : 'Marshwarden · Reed Crest';
+  const claimed = won && localStorage.getItem(`hydro-forge-award-${levelNumber}`) === 'claimed';
+  ui.rewardClaimed.classList.toggle('hidden', !claimed);
+  ui.claimReward.disabled = claimed;
+  ui.claimReward.textContent = claimed ? 'AWARD CLAIMED' : 'CLAIM AWARD';
   ui.resultNext.innerHTML = levelNumber === 2 ? 'PLAY AGAIN <span>↻</span>' : 'NEXT LEVEL <span>→</span>';
   ui.resultNext.classList.toggle('hidden', !won);
+  ui.resultNext.disabled = won && levelNumber === 1 && !claimed;
   ui.resultNext.dataset.action = levelNumber === 2 ? 'again' : 'next';
   syncSwitchButtons();
   updateHud();
@@ -404,8 +466,8 @@ function drawBoard() {
   drawTerminal(-1, 2, 'source');
   drawTerminal(4, 2, 'drain');
   const flow = getReachable();
-  const hintPiece = gameState === 'playing' ? pieces.find(piece => piece.route && piece.rotation !== piece.target) : null;
-  pieces.forEach(piece => drawPiece(piece, flow.reached, hintPiece));
+  const hintPiece = gameState === 'playing' ? highlightedPiece : null;
+  pieces.forEach(piece => drawPiece(piece, flow.reached, hintPiece, flow.parents));
 }
 
 function drawTerminal(x, y, kind) {
@@ -429,7 +491,7 @@ function drawTerminal(x, y, kind) {
   ctx.stroke();
 }
 
-function drawPiece(piece, reached, hintPiece) {
+function drawPiece(piece, reached, hintPiece, parents) {
   const { left, top, cellSize } = boardGeometry;
   const cx = left + (piece.x + .5) * cellSize;
   const cy = top + (piece.y + .5) * cellSize;
@@ -481,11 +543,31 @@ function drawPiece(piece, reached, hintPiece) {
       ctx.beginPath();
       ctx.moveTo(cx, cy);
       ctx.lineTo(endX, endY);
-      ctx.strokeStyle = '#51d9d4';
-      ctx.lineWidth = cellSize * .045;
-      ctx.shadowColor = '#51d9d4';
-      ctx.shadowBlur = 8;
+      ctx.strokeStyle = '#24c9f1';
+      ctx.lineWidth = cellSize * .105;
+      ctx.shadowColor = '#24c9f1';
+      ctx.shadowBlur = 15;
       ctx.stroke();
+      ctx.shadowBlur = 0;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(endX, endY);
+      ctx.strokeStyle = '#d7ffff';
+      ctx.lineWidth = cellSize * .035;
+      ctx.stroke();
+      const key = `${piece.x},${piece.y}`;
+      const neighborKey = `${piece.x + direction.dx},${piece.y + direction.dy}`;
+      const incoming = (piece.x === 0 && piece.y === 2 && direction.bit === 8) || parents.get(key) === neighborKey;
+      const phase = ((animationFrame * 0.045 + piece.x * .31 + piece.y * .19) % 1);
+      const travel = incoming ? 1 - phase : phase;
+      const dropX = cx + direction.dx * cellSize * .36 * travel;
+      const dropY = cy + direction.dy * cellSize * .36 * travel;
+      ctx.beginPath();
+      ctx.arc(dropX, dropY, Math.max(2.5, cellSize * .045), 0, Math.PI * 2);
+      ctx.fillStyle = '#d7ffff';
+      ctx.shadowColor = '#4cf7ff';
+      ctx.shadowBlur = 11;
+      ctx.fill();
       ctx.shadowBlur = 0;
     }
   }
@@ -535,6 +617,48 @@ function restartLevel() {
   startLevel(levelNumber);
 }
 
+function togglePause() {
+  if (gameState === 'playing') {
+    gameState = 'paused';
+    ui.pauseOverlay.classList.remove('hidden');
+    ui.pauseButton.setAttribute('aria-label', 'Resume game');
+  } else if (gameState === 'paused' && ui.helpOverlay.classList.contains('hidden')) {
+    gameState = 'playing';
+    ui.pauseOverlay.classList.add('hidden');
+    ui.pauseButton.setAttribute('aria-label', 'Pause game');
+  }
+}
+
+function openInstructions() {
+  if (gameState !== 'playing') return;
+  gameState = 'paused';
+  ui.helpOverlay.classList.remove('hidden');
+  ui.helpClose.focus();
+}
+
+function closeInstructions() {
+  ui.helpOverlay.classList.add('hidden');
+  if (gameState === 'paused') gameState = 'playing';
+}
+
+function scanRoute() {
+  if (gameState !== 'playing') return;
+  if (hintScans <= 0) {
+    ui.hint.textContent = 'No scans left. Follow the glowing water to find the next turn.';
+    return;
+  }
+  const nextPiece = pieces.find(piece => piece.route && piece.rotation !== piece.target);
+  if (!nextPiece) {
+    ui.hint.textContent = 'The route is set. Connect the last pipe to the drain!';
+    return;
+  }
+  hintScans -= 1;
+  highlightedPiece = nextPiece;
+  ui.hint.textContent = `SCAN ${3 - hintScans}/3 · Turn the ${nextPiece.type} at column ${nextPiece.x + 1}, row ${nextPiece.y + 1}.`;
+  ui.hintControl.innerHTML = `<span class="control-icon">✦</span><span class="control-button-label">SCAN FOR NEXT PIPE</span><kbd>${hintScans}</kbd>`;
+  drawBoard();
+}
+
 function showGame() {
   ui.briefingScreen.classList.add('hidden');
   ui.gameShell.classList.remove('hidden');
@@ -572,9 +696,8 @@ ui.switchButtons.forEach((button, index) => button.addEventListener('click', () 
 ui.loginForm.addEventListener('submit', event => {
   event.preventDefault();
   const enteredName = ui.operatorName.value.trim();
-  const enteredKey = ui.accessCode.value.trim();
-  if (enteredName.length < 3 || enteredKey.length < 4) {
-    ui.loginFeedback.textContent = 'Enter a callsign with 3+ characters and an access key with 4+ characters.';
+  if (enteredName.length < 3) {
+    ui.loginFeedback.textContent = 'Choose a trail name with at least 3 characters.';
     return;
   }
   operatorName = enteredName.toUpperCase();
@@ -586,7 +709,6 @@ ui.loginForm.addEventListener('submit', event => {
 ui.backToLogin.addEventListener('click', () => {
   ui.briefingScreen.classList.add('hidden');
   ui.loginScreen.classList.remove('hidden');
-  ui.accessCode.value = '';
 });
 ui.beginGame.addEventListener('click', showGame);
 ui.rotateControl.addEventListener('click', () => {
@@ -595,7 +717,21 @@ ui.rotateControl.addEventListener('click', () => {
 });
 ui.restartControl.addEventListener('click', restartLevel);
 document.getElementById('restart-button').addEventListener('click', restartLevel);
+ui.pauseButton.addEventListener('click', togglePause);
+ui.resumeButton.addEventListener('click', togglePause);
+ui.helpControl.addEventListener('click', openInstructions);
+ui.helpClose.addEventListener('click', closeInstructions);
+ui.helpReady.addEventListener('click', closeInstructions);
+ui.hintControl.addEventListener('click', scanRoute);
 ui.resultRestart.addEventListener('click', restartLevel);
+ui.claimReward.addEventListener('click', () => {
+  if (gameState !== 'won') return;
+  localStorage.setItem(`hydro-forge-award-${levelNumber}`, 'claimed');
+  ui.rewardClaimed.classList.remove('hidden');
+  ui.claimReward.disabled = true;
+  ui.claimReward.textContent = 'AWARD CLAIMED';
+  if (levelNumber === 1) ui.resultNext.disabled = false;
+});
 ui.resultNext.addEventListener('click', () => {
   if (ui.resultNext.dataset.action === 'next') startLevel(2);
   else startLevel(1);
@@ -612,6 +748,12 @@ document.addEventListener('keydown', event => {
     toggleGate(0);
   } else if (key === '2' && gameState === 'playing') {
     toggleGate(1);
+  } else if (key === 'p' && ['playing', 'paused'].includes(gameState) && ui.helpOverlay.classList.contains('hidden')) {
+    togglePause();
+  } else if (key === 'i' && gameState === 'playing') {
+    openInstructions();
+  } else if (key === 'h' && gameState === 'playing') {
+    scanRoute();
   } else if (event.key === ' ' && gameState === 'playing' && !isInteractiveTarget) {
     event.preventDefault();
     const piece = selectedPiece || pieces.find(item => item.route && item.rotation !== item.target) || pieces.find(item => item.route);

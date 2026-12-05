@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="theme-color" content="#07131c" />
-  <title>Water Pipes — Hydro Forge</title>
+  <meta name="theme-color" content="#102e38" />
+  <title>Hydro Forge — Riverkeeper Valley</title>
   <link rel="stylesheet" href="css/game.css" />
 </head>
 <body>
@@ -14,15 +14,15 @@
         <header class="onboarding-topbar">
           <a class="brand" href="#" aria-label="Water Pipes home">
             <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
-            <span class="brand-copy"><strong>WATER<span> / </span>PIPES</strong><small>HYDRO FORGE ARCADE</small></span>
+            <span class="brand-copy"><strong>HYDRO<span> / </span>FORGE</strong><small>RIVERKEEPER ADVENTURE</small></span>
           </a>
           <span class="onboarding-tag"><span class="live-dot"></span> PUZZLE G0007</span>
         </header>
         <div class="login-layout">
           <section class="login-story">
-            <span class="eyebrow"><span class="live-dot"></span> A TWO-LEVEL WATER PUZZLE</span>
-            <h1 id="login-title">Every drop<br />finds a way.</h1>
-            <p>Rotate the pipes. Open the sluices. Guide the spring all the way home.</p>
+            <span class="eyebrow"><span class="live-dot"></span> A WATERWORKS ADVENTURE</span>
+            <h1 id="login-title">Bring the valley<br />back to life.</h1>
+            <p>Restore forgotten rivers, wake up the old waterwheels, and earn your place among the valley’s legendary keepers.</p>
             <div class="login-art" aria-hidden="true">
               <span class="art-label art-spring">SPRING</span>
               <span class="art-label art-outlet">OUTLET</span>
@@ -34,25 +34,22 @@
               <span class="art-spark art-spark-two">·</span>
             </div>
             <div class="login-facts">
-              <span><strong>02</strong> HANDMADE LEVELS</span>
-              <span><strong>01</strong> CONNECTED WATER ROUTE</span>
-              <span><strong>∞</strong> WAYS TO TURN</span>
+              <span><strong>02</strong> WILDERNESS REGIONS</span>
+              <span><strong>03</strong> STARS TO EARN</span>
+              <span><strong>∞</strong> RIVERS TO RESTORE</span>
             </div>
           </section>
           <section class="login-card">
-            <span class="card-eyebrow">LOCAL OPERATOR ACCESS</span>
-            <h2>Sign in to play</h2>
-            <p class="login-intro">Create a local game profile. No online account is needed.</p>
+            <span class="card-eyebrow">YOUR JOURNEY STARTS HERE</span>
+            <h2>Choose your trail name</h2>
+            <p class="login-intro">Your adventure stays on this device. No account needed.</p>
             <form id="login-form" class="login-form">
-              <label for="operator-name">OPERATOR CALLSIGN</label>
+              <label for="operator-name">TRAIL NAME</label>
               <input id="operator-name" name="operator" type="text" minlength="3" maxlength="18" placeholder="e.g. RIVERFOX" autocomplete="nickname" required />
-              <label for="access-code">ACCESS KEY</label>
-              <input id="access-code" name="accessCode" type="password" minlength="4" maxlength="12" placeholder="4 or more characters" autocomplete="off" required />
-              <span class="field-hint">Any 4+ character key works for this offline game.</span>
               <p id="login-feedback" class="form-feedback" role="alert" aria-live="polite"></p>
-              <button class="primary-button login-submit" type="submit">ENTER THE ARCADE <span>→</span></button>
+              <button class="primary-button login-submit" type="submit">START YOUR ADVENTURE <span>→</span></button>
             </form>
-            <div class="local-notice"><span>◈</span> PROFILE STAYS IN THIS SESSION</div>
+            <div class="local-notice"><span>✦</span> READY WHEN YOU ARE, TRAILKEEPER</div>
           </section>
         </div>
         <footer class="onboarding-footer"><span>HYDRO FORGE / FIELD PUZZLES</span><span>NO DOWNLOAD · NO ACCOUNT</span></footer>
@@ -64,7 +61,7 @@
         <header class="onboarding-topbar">
           <a class="brand" href="#" aria-label="Water Pipes home">
             <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
-            <span class="brand-copy"><strong>WATER<span> / </span>PIPES</strong><small>HYDRO FORGE ARCADE</small></span>
+            <span class="brand-copy"><strong>HYDRO<span> / </span>FORGE</strong><small>RIVERKEEPER ADVENTURE</small></span>
           </a>
           <span class="welcome-tag">OPERATOR <strong id="briefing-operator">---</strong></span>
         </header>
@@ -102,6 +99,9 @@
               <div><span class="control-action-label">Open North Sluice</span><span class="control-keys"><kbd>1</kbd><b>or</b><kbd>GATE A</kbd></span></div>
               <div><span class="control-action-label">Open Reed Gate</span><span class="control-keys"><kbd>2</kbd><b>or</b><kbd>GATE B</kbd></span></div>
               <div><span class="control-action-label">Restart current level</span><span class="control-keys"><kbd>R</kbd><b>or</b><kbd>RESTART</kbd></span></div>
+              <div><span class="control-action-label">Scan for the next pipe (3 uses)</span><span class="control-keys"><kbd>H</kbd><b>or</b><kbd>SCAN</kbd></span></div>
+              <div><span class="control-action-label">Pause the expedition</span><span class="control-keys"><kbd>P</kbd><b>or</b><kbd>PAUSE</kbd></span></div>
+              <div><span class="control-action-label">Open the field manual</span><span class="control-keys"><kbd>I</kbd><b>or</b><kbd>HOW TO PLAY</kbd></span></div>
             </div>
           </section>
         </div>
@@ -116,7 +116,7 @@
     <header class="topbar">
       <a class="brand" href="#" aria-label="Water Pipes home">
         <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
-        <span class="brand-copy"><strong>WATER<span> / </span>PIPES</strong><small>HYDRO FORGE ARCADE</small></span>
+        <span class="brand-copy"><strong>HYDRO<span> / </span>FORGE</strong><small>RIVERKEEPER ADVENTURE</small></span>
       </a>
       <div class="level-track" aria-label="Campaign progress">
         <span class="track-label">FLOW TRIALS</span>
@@ -131,6 +131,7 @@
         <button id="restart-button" class="icon-button" type="button" aria-label="Restart level" title="Restart level (R)">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.9-3M4 4v4h4M4 13a8 8 0 0 0 14.9 3M20 20v-4h-4"/></svg>
         </button>
+        <button id="pause-button" class="icon-button pause-button" type="button" aria-label="Pause game" title="Pause (P)"><span aria-hidden="true">Ⅱ</span></button>
       </div>
     </header>
 
@@ -155,7 +156,7 @@
         <div class="board-wrap">
           <div class="source-label"><span class="source-icon">◉</span><span>SPRING</span></div>
           <canvas id="pipe-board" tabindex="0" aria-label="Pipe puzzle board. Click a pipe to rotate it clockwise."></canvas>
-          <div class="drain-label"><span>DRAIN</span><span class="drain-icon">◉</span></div>
+          <div class="drain-label"><span id="outlet-name">MILL WHEEL</span><span class="drain-icon">◉</span></div>
           <div class="flow-caption"><span class="flow-wave"></span> WATER IN</div>
         </div>
         <div class="board-footer">
@@ -200,7 +201,9 @@
           <div class="panel-heading"><span>04</span><h2>GAME CONTROLS</h2></div>
           <button type="button" class="control-button" id="rotate-control"><span class="control-icon">↻</span><span class="control-button-label">ROTATE SELECTED PIPE</span><kbd>SPACE</kbd></button>
           <button type="button" class="control-button" id="restart-control"><span class="control-icon">⟲</span><span class="control-button-label">RESTART LEVEL</span><kbd>R</kbd></button>
-          <p class="controls-help">Click any pipe to turn it and select it. Then use Space for further turns.</p>
+          <button type="button" class="control-button" id="hint-control"><span class="control-icon">✦</span><span class="control-button-label">SCAN FOR NEXT PIPE</span><kbd>H</kbd></button>
+          <button type="button" class="control-button" id="help-control"><span class="control-icon">?</span><span class="control-button-label">HOW TO PLAY</span><kbd>I</kbd></button>
+          <p class="controls-help">Click a pipe to turn it. Select it, then press Space to turn again.</p>
         </section>
       </aside>
     </section>
@@ -211,19 +214,18 @@
     </footer>
     </section>
 
-  <div class="result-overlay hidden" id="result-overlay" role="dialog" aria-modal="true" aria-labelledby="result-title">
-    <div class="result-card">
-      <div class="result-art" id="result-art"><span>≈</span></div>
-      <p class="result-eyebrow" id="result-eyebrow">LEVEL COMPLETE</p>
-      <h2 id="result-title">A perfect flow.</h2>
-      <p class="result-copy" id="result-copy">You connected the spring to the outlet.</p>
-      <div class="result-score"><span>FLOW SCORE</span><strong id="result-score">+0000</strong></div>
-      <div class="result-actions">
-        <button type="button" class="secondary-button" id="result-restart">TRY AGAIN</button>
-        <button type="button" class="primary-button" id="result-next">NEXT LEVEL <span>→</span></button>
+  <section class="result-overlay hidden" id="result-overlay" role="dialog" aria-modal="true" aria-labelledby="result-title">
+    <div class="reward-page">
+      <header class="reward-topline"><span class="reward-brand"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span> HYDRO FORGE / FIELD REPORT</span><span id="reward-chapter">CHAPTER 01 · SPRING MEADOW</span></header>
+      <div class="reward-content">
+        <div class="reward-left"><div class="reward-art" id="result-art"><span>≈</span><i></i><i></i><i></i></div><p class="result-eyebrow" id="result-eyebrow">LEVEL COMPLETE</p><h2 id="result-title">A perfect flow.</h2><p class="result-copy" id="result-copy">You connected the spring to the outlet.</p><div class="medal-reward hidden" id="reward-prize"><span class="reward-medal">★</span><span><small>UNLOCKED AWARD</small><strong id="reward-name">Spring Runner Badge</strong></span><span class="reward-claimed hidden" id="reward-claimed">IN COLLECTION ✓</span></div></div>
+        <div class="reward-report"><p class="report-kicker">YOUR FIELD REPORT</p><div class="star-rating" id="star-rating" aria-label="Level rating"><span>☆</span><span>☆</span><span>☆</span></div><div class="report-stat"><span>FLOW POINTS</span><strong id="result-score">+0000</strong></div><div class="report-stat"><span>PIPE TURNS</span><strong id="result-turns">00</strong></div><div class="report-stat"><span>WATER SAVED</span><strong id="result-water">∞</strong></div><div class="report-flavor" id="report-flavor">A new stream is alive. The valley thanks you!</div><button type="button" class="primary-button claim-button hidden" id="claim-reward">CLAIM YOUR AWARD <span>★</span></button><div class="reward-actions"><button type="button" class="secondary-button" id="result-restart">REPLAY LEVEL</button><button type="button" class="primary-button" id="result-next">NEXT EXPEDITION <span>→</span></button></div></div>
       </div>
+      <footer class="reward-footer"><span>RESTORE THE RIVERS · REBUILD THE VALLEY</span><span>AWARDS ARE SAVED TO THIS DEVICE</span></footer>
     </div>
-  </div>
+  </section>
+  <section class="help-overlay hidden" id="help-overlay" role="dialog" aria-modal="true" aria-labelledby="help-title"><div class="help-card"><button type="button" class="help-close" id="help-close" aria-label="Close instructions">×</button><span class="card-eyebrow">FIELD MANUAL / QUICK START</span><h2 id="help-title">Bring the river home.</h2><p>Connect the glowing spring on the left to the golden drain on the right. Water follows connected pipe openings.</p><div class="help-steps"><article><b>1</b><span><strong>Turn a pipe</strong><small>Click or tap a pipe to rotate it clockwise. Select it and press Space to turn again.</small></span></article><article><b>2</b><span><strong>Read the water</strong><small>Bright blue pipes are carrying water. Match each opening to the next.</small></span></article><article><b>3</b><span><strong>Use your tools</strong><small>Scan highlights a route pipe. In Reed Marsh, open both sluices with buttons 1 and 2.</small></span></article><article><b>4</b><span><strong>Earn your field award</strong><small>Finish quickly with fewer turns to earn up to three stars. Claim the badge to unlock the next expedition.</small></span></article></div><div class="help-keys"><span><kbd>SPACE</kbd> TURN</span><span><kbd>H</kbd> SCAN</span><span><kbd>P</kbd> PAUSE</span><span><kbd>R</kbd> RESTART</span></div><button type="button" class="primary-button help-ready" id="help-ready">GOT IT, LET'S PLAY</button></div></section>
+  <section class="pause-overlay hidden" id="pause-overlay" role="dialog" aria-modal="true" aria-labelledby="pause-title"><div class="pause-card"><span class="pause-symbol">Ⅱ</span><p class="card-eyebrow">FIELD BREAK</p><h2 id="pause-title">Take a breather.</h2><p>The river is waiting right where you left it.</p><button class="primary-button" type="button" id="resume-button">BACK TO THE RIVER</button></div></section>
   </main>
 
   <script src="js/main.js"></script>
