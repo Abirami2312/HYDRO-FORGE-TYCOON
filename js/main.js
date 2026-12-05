@@ -95,6 +95,7 @@ const ui = {
   routeLight: document.querySelector('.route-state'),
   routeStatus: document.getElementById('route-status'),
   routeMessage: document.getElementById('route-message'),
+  personalBest: document.getElementById('personal-best'),
   reserveCount: document.getElementById('reserve-count'),
   reserveUnit: document.getElementById('reserve-unit'),
   reserveFill: document.getElementById('reserve-meter-fill'),
@@ -182,6 +183,7 @@ function startLevel(number) {
   ui.briefing.textContent = level.briefing;
   ui.boardLabel.textContent = `0${number} / 02`;
   ui.hint.textContent = level.hint;
+  showPersonalBest();
   ui.rewardChapter.textContent = level.chapter;
   ui.outletName.textContent = level.outlet;
   ui.boardWrap.dataset.biome = number === 1 ? 'meadow' : 'marsh';
@@ -195,6 +197,32 @@ function startLevel(number) {
   updateHud();
   updateRoute();
   drawBoard();
+}
+
+function personalBestKey() {
+  return `hydro-forge-best-${operatorName || 'GUEST'}-${levelNumber}`;
+}
+
+function showPersonalBest() {
+  try {
+    const best = JSON.parse(localStorage.getItem(personalBestKey()) || 'null');
+    ui.personalBest.textContent = best ? `${best.turns} turns · ${best.score} pts` : 'No clear yet';
+  } catch {
+    ui.personalBest.textContent = 'No clear yet';
+  }
+}
+
+function savePersonalBest() {
+  try {
+    const key = personalBestKey();
+    const previous = JSON.parse(localStorage.getItem(key) || 'null');
+    const best = { turns: turnsUsed, score: lastReward, date: new Date().toISOString().slice(0, 10) };
+    if (!previous || best.score > previous.score || (best.score === previous.score && best.turns < previous.turns)) {
+      localStorage.setItem(key, JSON.stringify(best));
+    }
+  } catch {
+    // Personal bests are optional when browser storage is unavailable.
+  }
 }
 
 function getPiece(x, y) {
@@ -416,6 +444,7 @@ function finishLevel(won, message = '') {
     : 0;
   lastReward = won ? 700 + secondsLeft * 4 + (reserve === null ? 0 : reserve * 30) + stars * 250 : 0;
   if (won) score += lastReward;
+  if (won) savePersonalBest();
   ui.resultArt.classList.toggle('failed', !won);
   ui.resultArt.querySelector('span').textContent = won ? '≈' : '×';
   ui.resultEyebrow.textContent = won ? (levelNumber === 2 ? 'CAMPAIGN COMPLETE' : 'REGION RESTORED') : 'FLOW LOST';
@@ -448,6 +477,7 @@ function finishLevel(won, message = '') {
   syncSwitchButtons();
   updateHud();
   updateRoute();
+  showPersonalBest();
   drawBoard();
   ui.overlay.classList.remove('hidden');
   ui.resultRestart.focus();
