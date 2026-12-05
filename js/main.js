@@ -77,6 +77,7 @@ const ui = {
   briefingOperator: document.getElementById('briefing-operator'),
   operatorDisplay: document.getElementById('operator-display'),
   beginGame: document.getElementById('begin-game'),
+  dailyChallenge: document.getElementById('daily-challenge'),
   backToLogin: document.getElementById('back-to-login'),
   rotateControl: document.getElementById('rotate-control'),
   undoControl: document.getElementById('undo-control'),
@@ -151,6 +152,12 @@ let turnsUsed = 0;
 let hintScans = 3;
 let highlightedPiece = null;
 let turnHistory = [];
+let dailyChallenge = false;
+
+function dailySeed() {
+  const stamp = new Date().toISOString().slice(0, 10);
+  return [...stamp].reduce((seed, char) => ((seed * 31) + char.charCodeAt(0)) >>> 0, 7);
+}
 
 function clonePieces(source) {
   return source.map(piece => ({ ...piece }));
@@ -160,9 +167,16 @@ function startLevel(number) {
   levelNumber = number;
   level = LEVELS[number];
   pieces = clonePieces(level.pieces);
+  if (dailyChallenge) {
+    let seed = dailySeed();
+    pieces.forEach(piece => {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      piece.rotation = seed % 4;
+    });
+  }
   gates = level.gates.map(gate => ({ ...gate, open: false }));
-  reserve = level.reserve;
-  secondsLeft = level.seconds;
+  reserve = dailyChallenge ? 14 : level.reserve;
+  secondsLeft = dailyChallenge ? 120 : level.seconds;
   selectedPiece = null;
   turnsUsed = 0;
   turnHistory = [];
@@ -176,10 +190,10 @@ function startLevel(number) {
   ui.pauseOverlay.classList.add('hidden');
   ui.helpOverlay.classList.add('hidden');
   ui.pauseButton.setAttribute('aria-label', 'Pause game');
-  ui.title.textContent = level.title;
-  ui.kicker.textContent = level.kicker;
+  ui.title.textContent = dailyChallenge ? 'Race the daily rapids.' : level.title;
+  ui.kicker.textContent = dailyChallenge ? `DAILY RAPIDS · ${new Date().toISOString().slice(0, 10)}` : level.kicker;
   ui.description.textContent = level.description;
-  ui.objective.textContent = level.objective;
+  ui.objective.textContent = dailyChallenge ? 'Solve today’s route in 120 seconds' : level.objective;
   ui.briefing.textContent = level.briefing;
   ui.boardLabel.textContent = `0${number} / 02`;
   ui.hint.textContent = level.hint;
@@ -200,7 +214,8 @@ function startLevel(number) {
 }
 
 function personalBestKey() {
-  return `hydro-forge-best-${operatorName || 'GUEST'}-${levelNumber}`;
+  const category = dailyChallenge ? `daily-${new Date().toISOString().slice(0, 10)}` : `level-${levelNumber}`;
+  return `hydro-forge-best-${operatorName || 'GUEST'}-${category}`;
 }
 
 function showPersonalBest() {
@@ -471,7 +486,7 @@ function finishLevel(won, message = '') {
   ui.claimReward.disabled = claimed;
   ui.claimReward.textContent = claimed ? 'AWARD CLAIMED' : 'CLAIM AWARD';
   ui.resultNext.innerHTML = levelNumber === 2 ? 'PLAY AGAIN <span>↻</span>' : 'NEXT LEVEL <span>→</span>';
-  ui.resultNext.classList.toggle('hidden', !won);
+  ui.resultNext.classList.toggle('hidden', !won || dailyChallenge);
   ui.resultNext.disabled = won && levelNumber === 1 && !claimed;
   ui.resultNext.dataset.action = levelNumber === 2 ? 'again' : 'next';
   syncSwitchButtons();
@@ -762,7 +777,8 @@ ui.backToLogin.addEventListener('click', () => {
   ui.briefingScreen.classList.add('hidden');
   ui.loginScreen.classList.remove('hidden');
 });
-ui.beginGame.addEventListener('click', showGame);
+  ui.beginGame.addEventListener('click', () => { dailyChallenge = false; showGame(); });
+ui.dailyChallenge.addEventListener('click', () => { dailyChallenge = true; showGame(); });
 ui.rotateControl.addEventListener('click', () => {
   const piece = selectedPiece || pieces.find(item => item.route && item.rotation !== item.target) || pieces.find(item => item.route);
   rotatePiece(piece);
