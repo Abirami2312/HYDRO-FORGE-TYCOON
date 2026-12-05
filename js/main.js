@@ -62,6 +62,36 @@ const LEVELS = {
       { x: 1, y: 1, name: 'NORTH SLUICE' },
       { x: 2, y: 1, name: 'REED GATE' }
     ]
+  },
+  3: {
+    title: 'The quarry remembers.',
+    chapter: 'CHAPTER 03 · SUNKEN QUARRY',
+    kicker: 'LEVEL 03 · THE SUNKEN QUARRY',
+    description: 'Three old spillways hold the quarry spring behind a maze of stone channels.',
+    objective: 'Open all three spillways · wake the quarry wheel',
+    briefing: 'Deep below the pines, the quarry wheel waits for a careful hand.',
+    outlet: 'QUARRY WHEEL',
+    seconds: 180,
+    reserve: 20,
+    hint: 'Open the spillways, then follow the pipe turns.',
+    pieces: [
+      { x: 0, y: 2, type: 'elbow', target: 3, rotation: 2, route: true },
+      { x: 0, y: 1, type: 'elbow', target: 1, rotation: 0, route: true },
+      { x: 1, y: 1, type: 'straight', target: 1, rotation: 0, route: true },
+      { x: 2, y: 1, type: 'elbow', target: 2, rotation: 1, route: true },
+      { x: 2, y: 2, type: 'elbow', target: 0, rotation: 3, route: true },
+      { x: 3, y: 2, type: 'straight', target: 1, rotation: 0, route: true },
+      { x: 1, y: 0, type: 'elbow', rotation: 3 }, { x: 3, y: 0, type: 'straight', rotation: 1 },
+      { x: 4, y: 0, type: 'elbow', rotation: 0 }, { x: 1, y: 3, type: 'straight', rotation: 0 },
+      { x: 3, y: 3, type: 'elbow', rotation: 2 }, { x: 4, y: 3, type: 'elbow', rotation: 1 },
+      { x: 0, y: 4, type: 'tee', rotation: 2 }, { x: 2, y: 4, type: 'straight', rotation: 0 },
+      { x: 4, y: 4, type: 'elbow', rotation: 1 }
+    ],
+    gates: [
+      { x: 1, y: 1, name: 'NORTH SLUICE' },
+      { x: 2, y: 1, name: 'REED GATE' },
+      { x: 2, y: 2, name: 'QUARRY SPILLWAY' }
+    ]
   }
 };
 
@@ -131,7 +161,8 @@ const ui = {
   hintControl: document.getElementById('hint-control'),
   timerStat: document.querySelector('.timer-stat strong'),
   levelNode1: document.getElementById('level-node-1'),
-  levelNode2: document.getElementById('level-node-2')
+  levelNode2: document.getElementById('level-node-2'),
+  levelNode3: document.getElementById('level-node-3')
 };
 
 let levelNumber = 1;
@@ -195,18 +226,21 @@ function startLevel(number) {
   ui.description.textContent = level.description;
   ui.objective.textContent = dailyChallenge ? 'Solve today’s route in 120 seconds' : level.objective;
   ui.briefing.textContent = level.briefing;
-  ui.boardLabel.textContent = `0${number} / 02`;
+  ui.boardLabel.textContent = `0${number} / 03`;
   ui.hint.textContent = level.hint;
   showPersonalBest();
   ui.rewardChapter.textContent = level.chapter;
   ui.outletName.textContent = level.outlet;
-  ui.boardWrap.dataset.biome = number === 1 ? 'meadow' : 'marsh';
+  ui.boardWrap.dataset.biome = ['meadow', 'marsh', 'quarry'][number - 1];
   ui.switchesCard.classList.toggle('hidden', gates.length === 0);
+  ui.switchButtons.forEach((button, index) => button.classList.toggle('hidden', !gates[index]));
   ui.resourceCard.classList.toggle('unlimited', reserve === null);
   ui.levelNode1.classList.toggle('active', number === 1);
-  ui.levelNode1.classList.toggle('complete', number === 2);
+  ui.levelNode1.classList.toggle('complete', number > 1);
   ui.levelNode2.classList.toggle('active', number === 2);
-  ui.levelNode2.classList.remove('complete');
+  ui.levelNode2.classList.toggle('complete', number > 2);
+  ui.levelNode3.classList.toggle('active', number === 3);
+  ui.levelNode3.classList.remove('complete');
   syncSwitchButtons();
   updateHud();
   updateRoute();
@@ -462,10 +496,10 @@ function finishLevel(won, message = '') {
   if (won) savePersonalBest();
   ui.resultArt.classList.toggle('failed', !won);
   ui.resultArt.querySelector('span').textContent = won ? '≈' : '×';
-  ui.resultEyebrow.textContent = won ? (levelNumber === 2 ? 'CAMPAIGN COMPLETE' : 'REGION RESTORED') : 'FLOW LOST';
-  ui.resultTitle.textContent = won ? (levelNumber === 2 ? 'The marsh is singing!' : 'The mill is turning!') : 'The water ran dry.';
+  ui.resultEyebrow.textContent = won ? (levelNumber === 3 ? 'CAMPAIGN COMPLETE' : 'REGION RESTORED') : 'FLOW LOST';
+  ui.resultTitle.textContent = won ? (levelNumber === 3 ? 'The quarry is singing!' : levelNumber === 2 ? 'The marsh is singing!' : 'The mill is turning!') : 'The water ran dry.';
   ui.resultCopy.textContent = won
-    ? (levelNumber === 2 ? 'Both sluices are open. The reed beds shimmer as the river returns.' : 'The old wheel creaks to life, and fresh water spills into the meadow.')
+    ? (levelNumber === 3 ? 'All three spillways are open. Water spins the quarry wheel once more.' : levelNumber === 2 ? 'Both sluices are open. The reed beds shimmer as the river returns.' : 'The old wheel creaks to life, and fresh water spills into the meadow.')
     : message || 'Time ran out before the route was complete.';
   ui.resultScore.textContent = won ? `+${String(lastReward).padStart(4, '0')}` : 'NO SCORE';
   ui.resultTurns.textContent = String(turnsUsed).padStart(2, '0');
@@ -480,15 +514,15 @@ function finishLevel(won, message = '') {
   ui.resultRestart.textContent = won ? 'PLAY AGAIN' : 'TRY AGAIN';
   ui.rewardPrize.classList.toggle('hidden', !won);
   ui.claimReward.classList.toggle('hidden', !won);
-  ui.rewardName.textContent = levelNumber === 1 ? 'Springkeeper · Meadow Crest' : 'Marshwarden · Reed Crest';
+  ui.rewardName.textContent = ['Springkeeper · Meadow Crest', 'Marshwarden · Reed Crest', 'Quarrykeeper · Stone Crest'][levelNumber - 1];
   const claimed = won && localStorage.getItem(`hydro-forge-award-${levelNumber}`) === 'claimed';
   ui.rewardClaimed.classList.toggle('hidden', !claimed);
   ui.claimReward.disabled = claimed;
   ui.claimReward.textContent = claimed ? 'AWARD CLAIMED' : 'CLAIM AWARD';
-  ui.resultNext.innerHTML = levelNumber === 2 ? 'PLAY AGAIN <span>↻</span>' : 'NEXT LEVEL <span>→</span>';
+  ui.resultNext.innerHTML = levelNumber === 3 ? 'PLAY AGAIN <span>↻</span>' : 'NEXT LEVEL <span>→</span>';
   ui.resultNext.classList.toggle('hidden', !won || dailyChallenge);
   ui.resultNext.disabled = won && levelNumber === 1 && !claimed;
-  ui.resultNext.dataset.action = levelNumber === 2 ? 'again' : 'next';
+  ui.resultNext.dataset.action = levelNumber === 3 ? 'again' : 'next';
   syncSwitchButtons();
   updateHud();
   updateRoute();
@@ -802,7 +836,7 @@ ui.claimReward.addEventListener('click', () => {
   if (levelNumber === 1) ui.resultNext.disabled = false;
 });
 ui.resultNext.addEventListener('click', () => {
-  if (ui.resultNext.dataset.action === 'next') startLevel(2);
+  if (ui.resultNext.dataset.action === 'next') startLevel(levelNumber + 1);
   else startLevel(1);
 });
 document.addEventListener('keydown', event => {
@@ -817,6 +851,8 @@ document.addEventListener('keydown', event => {
     toggleGate(0);
   } else if (key === '2' && gameState === 'playing') {
     toggleGate(1);
+  } else if (key === '3' && gameState === 'playing') {
+    toggleGate(2);
   } else if (key === 'p' && ['playing', 'paused'].includes(gameState) && ui.helpOverlay.classList.contains('hidden')) {
     togglePause();
   } else if (key === 'i' && gameState === 'playing') {

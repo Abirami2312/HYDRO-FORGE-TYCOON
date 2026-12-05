@@ -34,7 +34,7 @@
               <span class="art-spark art-spark-two">·</span>
             </div>
             <div class="login-facts">
-              <span><strong>02</strong> WILDERNESS REGIONS</span>
+              <span><strong>03</strong> WILDERNESS REGIONS</span>
               <span><strong>03</strong> STARS TO EARN</span>
               <span><strong>∞</strong> RIVERS TO RESTORE</span>
             </div>
@@ -81,7 +81,7 @@
             </ol>
           </section>
           <section class="instruction-card levels-card">
-            <span class="card-eyebrow">YOUR TWO FLOW TRIALS</span>
+            <span class="card-eyebrow">YOUR THREE FLOW TRIALS</span>
             <article class="level-brief-card">
               <span class="level-number">01</span>
               <div><strong>Starter Run</strong><p>180 seconds · Unlimited turns</p><small>Learn the pipe shapes and make your first connection.</small></div>
@@ -89,6 +89,10 @@
             <article class="level-brief-card level-brief-second">
               <span class="level-number">02</span>
               <div><strong>The Reed Marsh</strong><p>150 seconds · 12 water drops</p><small>Open Gate A and B (2 drops each). Every pipe rotation costs 1 drop.</small></div>
+            </article>
+            <article class="level-brief-card">
+              <span class="level-number">03</span>
+              <div><strong>The Sunken Quarry</strong><p>180 seconds · 20 water drops</p><small>Open three sluices and restore the quarry’s waterwheel.</small></div>
             </article>
             <div class="win-rule"><span>✳</span><p><strong>Win:</strong> water reaches the drain.<br /><strong>Lose:</strong> time or drops reach zero.</p></div>
           </section>
@@ -124,6 +128,9 @@
         <span class="track-node active" id="level-node-1">01</span>
         <span class="track-line"></span>
         <span class="track-node" id="level-node-2">02</span>
+        <span class="track-line"></span>
+        <span class="track-line"></span>
+        <span class="track-node" id="level-node-3">03</span>
       </div>
       <div class="hud">
         <div class="hud-stat operator-stat"><span class="hud-label">OPERATOR</span><strong id="operator-display">---</strong></div>
@@ -195,6 +202,9 @@
             </button>
             <button type="button" class="switch-button" data-switch="1" aria-pressed="false">
               <span class="switch-glyph">B</span><span class="switch-text"><strong>REED GATE</strong><small>GATE B · 2 DROPS</small></span><span class="switch-state"><span class="switch-status">CLOSED</span><kbd>2</kbd></span>
+            </button>
+            <button type="button" class="switch-button hidden" data-switch="2" aria-pressed="false">
+              <span class="switch-glyph">C</span><span class="switch-text"><strong>QUARRY SPILLWAY</strong><small>GATE C · 2 DROPS</small></span><span class="switch-state"><span class="switch-status">CLOSED</span><kbd>3</kbd></span>
             </button>
           </div>
         </section>

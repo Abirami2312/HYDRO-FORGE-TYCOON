@@ -444,6 +444,7 @@ body { background: radial-gradient(ellipse at 52% 40%, rgba(37, 111, 99, .28), t
 .board-wrap { min-height: 410px; border: 1px solid rgba(90, 190, 181, .35); border-radius: 15px; background: radial-gradient(ellipse at 53% 48%, rgba(35, 117, 119, .43), transparent 65%), linear-gradient(150deg, #123948, #09243a); }
 .board-wrap[data-biome="meadow"] { background: radial-gradient(ellipse at 52% 46%, rgba(62, 158, 126, .36), transparent 64%), linear-gradient(150deg, #184653, #0b2d3d); }
 .board-wrap[data-biome="marsh"] { background: radial-gradient(ellipse at 55% 50%, rgba(142, 150, 88, .22), transparent 62%), linear-gradient(150deg, #253e44, #102b3b); }
+.board-wrap[data-biome="quarry"] { background: radial-gradient(ellipse at 55% 50%, rgba(185, 142, 88, .25), transparent 62%), linear-gradient(150deg, #454044, #182d3a); }
 .board-wrap::before { opacity: .1; background-size: 48px 48px; }
 .board-wrap::after { content: ''; position: absolute; inset: auto 0 0; height: 40px; pointer-events: none; opacity: .26; background: repeating-radial-gradient(ellipse at 50% 100%, transparent 0 14px, rgba(82, 206, 199, .2) 15px 16px, transparent 17px 30px); animation: river-ripple 8s linear infinite; }
 @keyframes river-ripple { to { background-position: 0 -30px; } }
