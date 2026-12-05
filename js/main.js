@@ -120,6 +120,7 @@ const ui = {
   objective: document.getElementById('objective'),
   briefing: document.getElementById('briefing'),
   boardLabel: document.getElementById('board-level-label'),
+  riverWeather: document.getElementById('river-weather'),
   hint: document.getElementById('board-hint'),
   boardWrap: document.querySelector('.board-wrap'),
   outletName: document.getElementById('outlet-name'),
@@ -187,6 +188,10 @@ let turnHistory = [];
 let dailyChallenge = false;
 let soundEnabled = localStorage.getItem('hydro-forge-sound') !== 'off';
 let audioContext = null;
+let riverEvent = 0;
+let riverEventElapsed = 0;
+let riverClock = 0;
+const RIVER_EVENTS = ['CALM CURRENT', 'RAINFALL', 'VALLEY FOG'];
 
 function dailySeed() {
   const stamp = new Date().toISOString().slice(0, 10);
@@ -242,6 +247,9 @@ function startLevel(number) {
   gates = level.gates.map(gate => ({ ...gate, open: false }));
   reserve = dailyChallenge ? 14 : level.reserve;
   secondsLeft = dailyChallenge ? 120 : level.seconds;
+  riverEvent = 0;
+  riverEventElapsed = 0;
+  riverClock = 0;
   selectedPiece = null;
   turnsUsed = 0;
   turnHistory = [];
@@ -417,6 +425,8 @@ function updateHud() {
   const seconds = secondsLeft % 60;
   ui.timer.textContent = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
   ui.timerStat.classList.toggle('urgent', secondsLeft <= 20);
+  const weatherLabel = riverEvent === 1 ? 'RAINFALL · +2 DROPS' : riverEvent === 2 ? 'VALLEY FOG · SLOW TIMER' : RIVER_EVENTS[riverEvent];
+  ui.riverWeather.textContent = `${weatherLabel} · ${25 - riverEventElapsed}s`;
   if (reserve === null) {
     ui.reserveCount.textContent = '∞';
     ui.reserveUnit.textContent = 'UNLIMITED';
@@ -807,8 +817,19 @@ function showGame() {
 
 function tick() {
   if (gameState !== 'playing') return;
-  secondsLeft = Math.max(0, secondsLeft - 1);
+  riverClock += 1;
+  riverEventElapsed += 1;
+  if (riverEventElapsed >= 25) {
+    riverEventElapsed = 0;
+    riverEvent = (riverEvent + 1) % RIVER_EVENTS.length;
+    if (riverEvent === 1 && reserve !== null) {
+      const reserveCap = dailyChallenge ? 14 : level.reserve;
+      reserve = Math.min(reserveCap, reserve + 2);
+    }
+  }
+  if (riverEvent !== 2 || riverClock % 2 === 0) secondsLeft = Math.max(0, secondsLeft - 1);
   updateHud();
+  if (riverEvent === 1) updateRoute();
   if (secondsLeft === 0) finishLevel(false);
 }
 

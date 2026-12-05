@@ -147,6 +147,8 @@ button:focus-visible, canvas:focus-visible { outline: 2px solid var(--yellow); o
 .track-node.active { color: var(--ink); background: var(--mint); border-color: var(--mint); box-shadow: 0 0 14px rgba(161, 233, 197, .26); }
 .track-node.complete { color: var(--mint); border-color: var(--mint); }
 .track-line { width: 31px; height: 1px; background: #29454c; }
+.board-tip-divider { margin: 0 5px; color: #55777a; }
+#river-weather { color: #f0d58c; }
 
 .hud { display: flex; align-items: center; gap: 23px; }
 .hud-stat { min-width: 52px; display: grid; gap: 4px; }
