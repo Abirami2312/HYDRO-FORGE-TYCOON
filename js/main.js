@@ -79,6 +79,7 @@ const ui = {
   beginGame: document.getElementById('begin-game'),
   backToLogin: document.getElementById('back-to-login'),
   rotateControl: document.getElementById('rotate-control'),
+  undoControl: document.getElementById('undo-control'),
   restartControl: document.getElementById('restart-control'),
   score: document.getElementById('score'),
   timer: document.getElementById('timer'),
@@ -148,6 +149,7 @@ let operatorName = '';
 let turnsUsed = 0;
 let hintScans = 3;
 let highlightedPiece = null;
+let turnHistory = [];
 
 function clonePieces(source) {
   return source.map(piece => ({ ...piece }));
@@ -162,6 +164,7 @@ function startLevel(number) {
   secondsLeft = level.seconds;
   selectedPiece = null;
   turnsUsed = 0;
+  turnHistory = [];
   hintScans = 3;
   highlightedPiece = pieces.find(piece => piece.route && piece.rotation !== piece.target) || null;
   ui.hintControl.innerHTML = '<span class="control-icon">H</span><span class="control-button-label">SCAN FOR NEXT PIPE</span><kbd>3</kbd>';
@@ -354,6 +357,7 @@ function rotatePiece(piece) {
     return;
   }
   piece.rotation = (piece.rotation + 1) % 4;
+  turnHistory.push({ piece, rotation: (piece.rotation + 3) % 4 });
   if (highlightedPiece === piece) highlightedPiece = null;
   turnsUsed += 1;
   selectedPiece = piece;
@@ -365,6 +369,24 @@ function rotatePiece(piece) {
   const flow = getReachable();
   if (flow.solved) finishLevel(true);
   else if (reserve === 0) finishLevel(false, 'Your last drop is gone. Restart and plan each turn carefully.');
+}
+
+function undoTurn() {
+  if (gameState !== 'playing' || !turnHistory.length) return;
+  if (reserve !== null && reserve < 1) {
+    ui.routeMessage.textContent = 'Not enough drops left to undo a turn.';
+    return;
+  }
+  const previous = turnHistory.pop();
+  previous.piece.rotation = previous.rotation;
+  selectedPiece = previous.piece;
+  if (reserve !== null) reserve -= 1;
+  turnsUsed += 1;
+  updateRoute();
+  updateHud();
+  syncSwitchButtons();
+  setHint();
+  drawBoard();
 }
 
 function toggleGate(index) {
@@ -715,6 +737,7 @@ ui.rotateControl.addEventListener('click', () => {
   const piece = selectedPiece || pieces.find(item => item.route && item.rotation !== item.target) || pieces.find(item => item.route);
   rotatePiece(piece);
 });
+ui.undoControl.addEventListener('click', undoTurn);
 ui.restartControl.addEventListener('click', restartLevel);
 document.getElementById('restart-button').addEventListener('click', restartLevel);
 ui.pauseButton.addEventListener('click', togglePause);
@@ -754,6 +777,8 @@ document.addEventListener('keydown', event => {
     openInstructions();
   } else if (key === 'h' && gameState === 'playing') {
     scanRoute();
+  } else if (key === 'u' && gameState === 'playing') {
+    undoTurn();
   } else if (event.key === ' ' && gameState === 'playing' && !isInteractiveTarget) {
     event.preventDefault();
     const piece = selectedPiece || pieces.find(item => item.route && item.rotation !== item.target) || pieces.find(item => item.route);
