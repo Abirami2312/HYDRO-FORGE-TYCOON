@@ -155,6 +155,7 @@ const ui = {
   pauseOverlay: document.getElementById('pause-overlay'),
   resumeButton: document.getElementById('resume-button'),
   helpControl: document.getElementById('help-control'),
+  soundControl: document.getElementById('sound-control'),
   helpOverlay: document.getElementById('help-overlay'),
   helpClose: document.getElementById('help-close'),
   helpReady: document.getElementById('help-ready'),
@@ -184,10 +185,43 @@ let hintScans = 3;
 let highlightedPiece = null;
 let turnHistory = [];
 let dailyChallenge = false;
+let soundEnabled = localStorage.getItem('hydro-forge-sound') !== 'off';
+let audioContext = null;
 
 function dailySeed() {
   const stamp = new Date().toISOString().slice(0, 10);
   return [...stamp].reduce((seed, char) => ((seed * 31) + char.charCodeAt(0)) >>> 0, 7);
+}
+
+function playSound(kind) {
+  if (!soundEnabled) return;
+  try {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) return;
+    audioContext ||= new AudioContextClass();
+    if (audioContext.state === 'suspended') audioContext.resume();
+    const notes = { turn: [440, .045], gate: [620, .12], win: [740, .24], lose: [170, .2] };
+    const [frequency, duration] = notes[kind] || notes.turn;
+    const oscillator = audioContext.createOscillator();
+    const gain = audioContext.createGain();
+    oscillator.type = 'sine';
+    oscillator.frequency.value = frequency;
+    gain.gain.setValueAtTime(.0001, audioContext.currentTime);
+    gain.gain.exponentialRampToValueAtTime(.08, audioContext.currentTime + .012);
+    gain.gain.exponentialRampToValueAtTime(.0001, audioContext.currentTime + duration);
+    oscillator.connect(gain);
+    gain.connect(audioContext.destination);
+    oscillator.start();
+    oscillator.stop(audioContext.currentTime + duration);
+  } catch {
+    // Sound is optional; unsupported audio devices do not interrupt play.
+  }
+}
+
+function syncSoundControl() {
+  ui.soundControl.setAttribute('aria-pressed', String(soundEnabled));
+  ui.soundControl.querySelector('.control-button-label').textContent = soundEnabled ? 'SOUND EFFECTS' : 'SOUND MUTED';
+  ui.soundControl.querySelector('kbd').textContent = soundEnabled ? 'ON' : 'OFF';
 }
 
 function clonePieces(source) {
@@ -434,6 +468,7 @@ function rotatePiece(piece) {
     return;
   }
   piece.rotation = (piece.rotation + 1) % 4;
+  playSound('turn');
   turnHistory.push({ piece, rotation: (piece.rotation + 3) % 4 });
   if (highlightedPiece === piece) highlightedPiece = null;
   turnsUsed += 1;
@@ -475,6 +510,7 @@ function toggleGate(index) {
   }
   if (reserve !== null) reserve -= 2;
   gate.open = true;
+  playSound('gate');
   syncSwitchButtons();
   updateHud();
   updateRoute();
@@ -488,6 +524,7 @@ function toggleGate(index) {
 function finishLevel(won, message = '') {
   if (gameState !== 'playing') return;
   gameState = won ? 'won' : 'lost';
+  playSound(won ? 'win' : 'lose');
   const stars = won
     ? (turnsUsed <= 6 && secondsLeft >= level.seconds * .35 ? 3 : turnsUsed <= 8 && secondsLeft >= 20 ? 2 : 1)
     : 0;
@@ -823,6 +860,12 @@ document.getElementById('restart-button').addEventListener('click', restartLevel
 ui.pauseButton.addEventListener('click', togglePause);
 ui.resumeButton.addEventListener('click', togglePause);
 ui.helpControl.addEventListener('click', openInstructions);
+ui.soundControl.addEventListener('click', () => {
+  soundEnabled = !soundEnabled;
+  localStorage.setItem('hydro-forge-sound', soundEnabled ? 'on' : 'off');
+  syncSoundControl();
+  if (soundEnabled) playSound('gate');
+});
 ui.helpClose.addEventListener('click', closeInstructions);
 ui.helpReady.addEventListener('click', closeInstructions);
 ui.hintControl.addEventListener('click', scanRoute);
@@ -873,3 +916,4 @@ window.setInterval(() => {
   animationFrame += 1;
   if (gameState === 'playing') drawBoard();
 }, 90);
+syncSoundControl();
